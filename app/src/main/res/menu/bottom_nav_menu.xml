@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="Beranda" />
+
+    <item
+        android:id="@+id/nav_workshop"
+        android:icon="@drawable/ic_workshop"
+        android:title="Cari Bengkel" />
+
+    <item
+        android:id="@+id/nav_reservation"
+        android:icon="@drawable/ic_calendar"
+        android:title="Reservasi" />
+
+    <item
+        android:id="@+id/nav_message"
+        android:icon="@drawable/ic_message"
+        android:title="Pesan" />
+
+    <item
+        android:id="@+id/nav_towing"
+        android:icon="@drawable/ic_towing"
+        android:title="Derek" />
+
+</menu>
