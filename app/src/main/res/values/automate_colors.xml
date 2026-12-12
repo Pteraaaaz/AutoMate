@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="am_background">#F8F9FF</color>
+    <color name="am_ink">#0B1C30</color>
+    <color name="am_text">#45464F</color>
+    <color name="am_muted">#76777D</color>
+    <color name="am_orange">#FD651E</color>
+    <color name="am_orange_dark">#A73A00</color>
+    <color name="am_blue_soft">#E5EEFF</color>
+    <color name="am_blue_pale">#EFF4FF</color>
+    <color name="am_blue_track">#DCE9FF</color>
+    <color name="am_peach">#FFDBCE</color>
+    <color name="am_navy">#131B2E</color>
+    <color name="am_green">#10B981</color>
+    <color name="am_black">#000000</color>
+    <color name="am_scrim">#CC0B1C30</color>
+    <color name="am_amber">#F59E0B</color>
+    <color name="am_mint">#ECFDF5</color>
+    <color name="am_green_dark">#047857</color>
+</resources>
