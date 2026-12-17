@@ -23,10 +23,34 @@
         </activity>
         <activity
             android:name=".ScheduleActivity"
-            android:exported="false">
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".WorkshopActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".VehicleActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AutoMate"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".NotificationActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".BookingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".WorkshopDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".TowingDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

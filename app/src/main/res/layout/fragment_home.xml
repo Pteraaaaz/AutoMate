@@ -1,50 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     tools:context=".HomeFragment">
-
-    <include
-        layout="@layout/navbar" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp">
+        android:orientation="vertical">
+
+        <include
+            layout="@layout/navbar" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="horizontal"
-            android:paddingBottom="15dp">
+            android:layout_margin="12dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/txtGreeting"
                 android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Halo, Dimas!"
+                android:textStyle="bold"
+                android:textSize="35sp"
+                android:textColor="#17253B"/>
+
+        </LinearLayout>
+
+        <!-- Active Vehicle Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginVertical="12dp"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:background="@drawable/bg_active_vehicle">
+
+            <!-- Vehicle Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Choose Vehicle Arrow -->
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="🚘 Kendaraan Aktif"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/btnChooseVehicle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="DASHBOARD UTAMA"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:text="Halo, Dimas!"/>
+                    android:text="➜"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:gravity="center"
+                    android:padding="4dp"
+                    android:background="@android:color/transparent"
+                    android:clickable="true"
+                    android:focusable="true"/>
 
             </LinearLayout>
 
+            <!-- Vehicle Information -->
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="Kondisi Prima"
-                android:gravity="center"/>
-        </LinearLayout>
+                android:id="@+id/txtVehicleName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Honda HR-V (2022)"
+                android:textColor="#FFFFFF"
+                android:textSize="21sp"
+                android:textStyle="bold"/>
 
+            <TextView
+                android:id="@+id/txtVehicleDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="B 1824 SM • Putih Mutiara"
+                android:textColor="#929BB2"
+                android:textSize="12sp"
+                android:textStyle="bold"/>
+
+            <!-- Schedule Service Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScheduleService"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="24dp"
+                android:text="Jadwalkan Servis"
+                app:icon="@drawable/ic_calendar"
+                app:iconTint="@color/white"
+                app:iconGravity="textStart"/>
+
+        </LinearLayout>
 
         <LinearLayout
             xmlns:android="http://schemas.android.com/apk/res/android"
@@ -74,7 +136,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Rincian"
-                    android:textColor="#B84B0A"
+                    android:textColor="@color/primary_orange"
                     android:textStyle="bold"
                     android:padding="8dp"
                     android:clickable="true"
@@ -82,13 +144,36 @@
 
             </LinearLayout>
 
-            <!-- Only the most urgent schedule -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvUpcomingSchedule"
                 android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <include
+                android:id="@+id/emptySchedule"
+                layout="@layout/item_empty_schedule"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:nestedScrollingEnabled="false"/>
+                android:visibility="gone"/>
+
+        </LinearLayout>
+
+        <!-- Promotion Section -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="24dp"
+            android:paddingBottom="20dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPromotions"
+                android:layout_width="match_parent"
+                android:layout_height="160dp"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
 
         </LinearLayout>
 
@@ -118,19 +203,61 @@
                     android:textSize="20sp"
                     android:textStyle="bold"/>
 
-                <TextView
-                    android:id="@+id/txtServiceCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="8 Pilihan"
-                    android:textColor="#50515B"
-                    android:textSize="13sp"/>
-
             </LinearLayout>
 
             <!-- Services Grid -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvServices"
+                android:layout_width="match_parent"
+                android:layout_height="250dp"
+                android:layout_marginTop="12dp"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"/>
+
+        </LinearLayout>
+
+
+        <!-- Nearby Workshops Section -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="12dp">
+
+            <!-- Section Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Bengkel Terdekat"
+                    android:textColor="#17253B"
+                    android:textSize="20sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/btnSeeAllWorkshops"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lihat Semua"
+                    android:textColor="@color/primary_orange"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+            </LinearLayout>
+
+            <!-- Nearby Workshop List -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvNearbyWorkshops"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -139,39 +266,8 @@
 
         </LinearLayout>
 
-        <!-- Promotion Section -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="24dp"
-            android:paddingBottom="20dp">
-
-            <!-- Section Header -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Promosi"
-                android:textColor="#17253B"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <!-- Promotion Carousel -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvPromotions"
-                android:layout_width="match_parent"
-                android:layout_height="160dp"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
-
-        </LinearLayout>
-
-
     </LinearLayout>
 
-</FrameLayout>
+</ScrollView>
 
 

@@ -1,10 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".WorkshopActivity">
+    android:orientation="vertical"
+    android:background="@color/white">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- Search Bar -->
+    <EditText
+        android:id="@+id/edtSearchWorkshop"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_margin="16dp"
+        android:hint="Cari nama bengkel, lokasi, atau layanan"
+        android:singleLine="true"
+        android:paddingHorizontal="14dp"
+        android:background="@drawable/bg_filter_unselected"/>
+
+    <!-- Filter -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvWorkshopFilters"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:overScrollMode="never"/>
+
+    <!-- Map Placeholder -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:layout_margin="16dp"
+        android:background="#E8EDF2">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="Peta Lokasi Bengkel"
+            android:textColor="#17253B"/>
+
+    </FrameLayout>
+
+    <!-- Workshop Heading -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:text="Bengkel Rekomendasi"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@color/navy"/>
+
+    <!-- Workshop List -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvAllWorkshops"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="8dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"/>
+
+</LinearLayout>

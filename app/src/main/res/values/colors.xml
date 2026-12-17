@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+
+    <!-- Primary -->
+    <color name="primary_orange">#FF681B</color>
+    <color name="primary_orange_dark">#E9570B</color>
+    <color name="primary_orange_light">#FFF0E8</color>
+
+    <!-- Navy -->
+    <color name="navy">#17253B</color>
+    <color name="navy_light">#929BB2</color>
+
+    <!-- Neutral -->
+    <color name="white">#FFFFFF</color>
+    <color name="background">#F5F6F8</color>
+    <color name="text_secondary">#50515B</color>
+    <color name="text_muted">#929292</color>
+
+    <!-- Status -->
+    <color name="success">#16833B</color>
+    <color name="danger">#D62828</color>
+
 </resources>

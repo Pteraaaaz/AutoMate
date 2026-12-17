@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.automate.fragments.HomeFragment
+import com.example.automate.fragments.TowingFragment
+import com.example.automate.fragments.WorkshopFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -29,14 +31,14 @@ class MainActivity : AppCompatActivity() {
             val selectedFragment: Fragment = when (item.itemId) {
 
                 R.id.nav_home -> HomeFragment()
-//
-//                R.id.nav_workshop -> CariBengkelFragment()
-//
+
+                R.id.nav_workshop -> WorkshopFragment()
+
 //                R.id.nav_reservation -> ReservasiFragment()
 //
 //                R.id.nav_message -> PesanFragment()
-//
-//                R.id.nav_towing -> DerekFragment()
+
+                R.id.nav_towing -> TowingFragment()
 
                 else -> HomeFragment()
             }
