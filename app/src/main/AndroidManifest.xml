@@ -11,48 +11,70 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AutoMate">
+
+        <!-- Perry: Authentication sebagai Launcher -->
         <activity
-            android:name=".MainActivity"
+            android:name=".auth.AuthActivity"
+            android:theme="@style/Theme.AutoMate.Auth"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
+
+        <!-- Main Dashboard -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".ScheduleActivity"
             android:exported="false" />
+
+        <!-- Nathan: Chat -->
         <activity
-            android:name=".WorkshopActivity"
+            android:name=".ChatActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Workshop -->
+        <activity
+            android:name=".WorkshopDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Brayen: Profile -->
         <activity
             android:name=".ProfileActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".VehicleActivity"
             android:exported="false"
             android:theme="@style/Theme.AutoMate"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".NotificationActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".BookingActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".WorkshopDetailActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".TowingDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
     </application>
 
 </manifest>

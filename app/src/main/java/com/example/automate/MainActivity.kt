@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.automate.fragments.HomeFragment
+import com.example.automate.fragments.PesanFragment
+import com.example.automate.fragments.ReservasiFragment
 import com.example.automate.fragments.TowingFragment
 import com.example.automate.fragments.WorkshopFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -20,6 +22,8 @@ class MainActivity : AppCompatActivity() {
 
         bottomNavigation = findViewById(R.id.bottomNavigation)
 
+        updateMessageBadge()
+
         // Show Home Fragment when app first opens
         if (savedInstanceState == null) {
             loadFragment(HomeFragment())
@@ -34,9 +38,9 @@ class MainActivity : AppCompatActivity() {
 
                 R.id.nav_workshop -> WorkshopFragment()
 
-//                R.id.nav_reservation -> ReservasiFragment()
-//
-//                R.id.nav_message -> PesanFragment()
+                R.id.nav_reservation -> ReservasiFragment()
+
+                R.id.nav_message -> PesanFragment()
 
                 R.id.nav_towing -> TowingFragment()
 
@@ -49,8 +53,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadFragment(fragment: Fragment) {
+    override fun onResume() {
+        super.onResume()
+        updateMessageBadge()
+    }
 
+    // Update unread message badge
+    fun updateMessageBadge() {
+        val unread = ChatRepository.totalUnread()
+
+        if (unread > 0) {
+            bottomNavigation.getOrCreateBadge(R.id.nav_message).number = unread
+        } else {
+            bottomNavigation.removeBadge(R.id.nav_message)
+        }
+    }
+
+    private fun loadFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commit()

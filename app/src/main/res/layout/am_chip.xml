@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="28dp"
+    android:gravity="center"
+    android:layout_marginEnd="8dp"
+    android:foreground="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="@drawable/am_pill"
+    android:backgroundTint="@color/white"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:orientation="horizontal">
+    <View
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:id="@+id/dotChip"
+        android:layout_marginEnd="6dp"
+        android:visibility="gone"
+        android:background="@drawable/am_pill"
+        android:backgroundTint="@color/am_orange" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textColor="@color/am_text"
+        android:textStyle="bold"
+        android:id="@+id/txtChipLabel" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="10sp"
+        android:textColor="@color/am_ink"
+        android:textStyle="bold"
+        android:background="@drawable/am_pill"
+        android:backgroundTint="@color/am_blue_track"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="0dp"
+        android:paddingBottom="0dp"
+        android:gravity="center_vertical"
+        android:id="@+id/txtChipCount"
+        android:layout_marginStart="6dp"
+        android:visibility="gone" />
+</LinearLayout>
