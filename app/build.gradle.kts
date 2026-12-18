@@ -6,7 +6,7 @@ android {
     namespace = "com.example.automate"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 1
+            minorApiLevel = 0
         }
     }
 
