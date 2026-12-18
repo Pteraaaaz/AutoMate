@@ -1,0 +1,30 @@
+package com.example.automate
+
+enum class EstimateStatus {
+    WAITING,
+    APPROVED,
+    REJECTED
+}
+
+sealed class ChatMessage {
+    data class Info(val text: String) : ChatMessage()
+
+    data class Incoming(
+        val sender: String,
+        val time: String,
+        val avatarRes: Int,
+        val text: String
+    ) : ChatMessage()
+
+    data class Outgoing(val time: String, val text: String, val status: String) : ChatMessage()
+
+    data class Findings(val imageRes: Int, val title: String, val note: String) : ChatMessage()
+
+    data class Estimate(
+        val title: String,
+        val description: String,
+        val note: String,
+        val price: String,
+        var status: EstimateStatus = EstimateStatus.WAITING
+    ) : ChatMessage()
+}

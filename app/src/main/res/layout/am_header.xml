@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:orientation="horizontal">
+    <com.google.android.material.imageview.ShapeableImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        app:shapeAppearanceOverlay="@style/Am.Shape.Round8"
+        android:src="@drawable/am_logo" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:orientation="vertical">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textColor="@color/am_orange_dark"
+            android:text="AUTOMATE"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textColor="@color/am_ink"
+            android:textStyle="bold"
+            android:id="@+id/txtHeaderTitle"
+            android:maxLines="1" />
+    </LinearLayout>
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:id="@+id/btnHeaderSearch"
+        android:src="@drawable/am_ic_header_search"
+        android:scaleType="center"
+        android:contentDescription="Cari"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:id="@+id/btnHeaderFilter"
+        android:src="@drawable/am_ic_header_filter"
+        android:scaleType="center"
+        android:contentDescription="Filter"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+    <FrameLayout
+        android:layout_width="44dp"
+        android:layout_height="44dp">
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:id="@+id/btnHeaderBell"
+            android:src="@drawable/am_ic_bell"
+            android:scaleType="center"
+            android:contentDescription="Notifikasi"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/am_pill"
+            android:backgroundTint="@color/am_orange" />
+    </FrameLayout>
+    <com.google.android.material.imageview.ShapeableImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        app:shapeAppearanceOverlay="@style/Am.Shape.Circle"
+        android:src="@drawable/am_profile"
+        android:layout_marginStart="10dp" />
+</LinearLayout>

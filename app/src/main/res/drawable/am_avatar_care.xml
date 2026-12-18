@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="#FD651E" android:endColor="#A73A00" />
+        </shape>
+    </item>
+    <item android:width="24dp" android:height="22dp" android:gravity="center" android:drawable="@drawable/am_ic_care" />
+</layer-list>

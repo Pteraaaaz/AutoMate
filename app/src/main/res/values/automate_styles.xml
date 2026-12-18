@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Am" />
+
+    <style name="Am.Shape" />
+
+    <style name="Am.Shape.Circle">
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Am.Shape.Round8">
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="Am.Shape.Round12">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="Am.QuickPill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/am_ink</item>
+        <item name="android:background">@drawable/am_pill</item>
+        <item name="android:backgroundTint">@color/am_blue_pale</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+</resources>

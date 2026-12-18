@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.automate.fragments.HomeFragment
+import com.example.automate.fragments.PesanFragment
+import com.example.automate.fragments.ReservasiFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -17,6 +19,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         bottomNavigation = findViewById(R.id.bottomNavigation)
+
+        updateMessageBadge()
 
         // Show Home Fragment when app first opens
         if (savedInstanceState == null) {
@@ -32,9 +36,9 @@ class MainActivity : AppCompatActivity() {
 //
 //                R.id.nav_workshop -> CariBengkelFragment()
 //
-//                R.id.nav_reservation -> ReservasiFragment()
+                R.id.nav_reservation -> ReservasiFragment()
 //
-//                R.id.nav_message -> PesanFragment()
+                R.id.nav_message -> PesanFragment()
 //
 //                R.id.nav_towing -> DerekFragment()
 
@@ -44,6 +48,21 @@ class MainActivity : AppCompatActivity() {
             loadFragment(selectedFragment)
 
             true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateMessageBadge()
+    }
+
+    // Angka pesan belum dibaca di tab Pesan
+    fun updateMessageBadge() {
+        val unread = ChatRepository.totalUnread()
+        if (unread > 0) {
+            bottomNavigation.getOrCreateBadge(R.id.nav_message).number = unread
+        } else {
+            bottomNavigation.removeBadge(R.id.nav_message)
         }
     }
 

@@ -1,0 +1,122 @@
+package com.example.automate
+
+import android.content.Context
+import android.widget.Toast
+import java.text.NumberFormat
+import java.util.Locale
+
+// Isi semua popup. Datanya masih dummy sampai backend tersedia.
+object AmSheets {
+
+    fun cost(context: Context, reservation: Reservation) {
+        val sheet = AmSheet(
+            context, R.drawable.am_ic_cost, "Rincian Biaya",
+            "${reservation.workshopName} • ${reservation.plateNumber}"
+        )
+        reservation.costItems.forEach {
+            sheet.row(it.name, it.note, rupiah(it.price))
+        }
+
+        // Estimasi tambahan yang disetujui di chat ikut masuk ke total
+        val extras = reservation.conversationId
+            ?.takeIf { reservation.status == ReservationStatus.IN_PROGRESS }
+            ?.let { id ->
+                ChatRepository.messages(id)
+                    .filterIsInstance<ChatMessage.Estimate>()
+                    .filter { it.status == EstimateStatus.APPROVED }
+            }
+            .orEmpty()
+
+        var total = reservation.totalPrice
+        extras.forEach {
+            val price = it.price.filter(Char::isDigit).toInt()
+            total += price
+            sheet.row(it.title, "Tambahan yang Anda setujui", rupiah(price))
+        }
+
+        val label = if (reservation.status == ReservationStatus.COMPLETED) {
+            "Total Biaya"
+        } else {
+            "Total Estimasi"
+        }
+        sheet.total(label, rupiah(total))
+            .primary("Mengerti")
+            .show()
+    }
+
+    fun call(context: Context, name: String, role: String) {
+        AmSheet(context, R.drawable.am_ic_call, "Hubungi $name", role)
+            .row("Panggilan suara", "Lewat aplikasi AutoMate", icon = R.drawable.am_ic_call)
+            .primary("Panggil Sekarang") {
+                toast(context, "Panggilan belum tersambung ke server")
+            }
+            .secondary("Batal")
+            .show()
+    }
+
+    fun towing(context: Context) {
+        AmSheet(context, R.drawable.am_ic_tow, "Derek Darurat 24 Jam", "Periksa data sebelum meminta")
+            .row("Lokasi jemput", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
+            .row("Kendaraan", "Honda HR-V • B 1824 SM", icon = R.drawable.am_ic_car)
+            .row("Perkiraan tiba", "20–30 menit", icon = R.drawable.am_ic_progress)
+            .primary("Minta Derek") { towingSent(context) }
+            .secondary("Batal")
+            .show()
+    }
+
+    private fun towingSent(context: Context) {
+        AmSheet(context, R.drawable.am_ic_approve, "Permintaan Tercatat", "Simulasi, belum dikirim ke operator")
+            .row("Status", "Menunggu operator derek", icon = R.drawable.am_ic_tow)
+            .primary("Mengerti")
+            .show()
+    }
+
+    fun tracking(context: Context, reservation: Reservation) {
+        AmSheet(
+            context, R.drawable.am_ic_cctv, "Live CCTV & Posisi",
+            "${reservation.carName} • ${reservation.plateNumber}"
+        )
+            .row("Kamera bengkel", "Siaran belum terhubung", icon = R.drawable.am_ic_cctv)
+            .row("Posisi unit", reservation.workshopName, icon = R.drawable.am_ic_location)
+            .row(
+                "Progres pengerjaan", reservation.serviceName,
+                "${reservation.progress}%", R.drawable.am_ic_progress
+            )
+            .primary("Tutup")
+            .show()
+    }
+
+    fun notifications(context: Context) {
+        AmSheet(context, R.drawable.am_ic_bell, "Notifikasi", "Aktivitas terbaru")
+            .row(
+                "Estimasi tambahan", "Bosch Car Service menunggu persetujuan Anda",
+                icon = R.drawable.am_ic_estimate
+            )
+            .row(
+                "Pengingat jadwal", "MasterTune BSD, besok 09:30 WIB",
+                icon = R.drawable.am_ic_calendar
+            )
+            .row(
+                "Voucher aktif", "Diskon servis mudik 25%",
+                icon = R.drawable.am_ic_voucher
+            )
+            .primary("Tutup")
+            .show()
+    }
+
+    fun help(context: Context) {
+        AmSheet(context, R.drawable.am_ic_help, "Bantuan Chat", "Pertanyaan yang sering muncul")
+            .row("Menyetujui biaya tambahan", "Tekan Setujui pada kartu estimasi")
+            .row("Menunda pekerjaan", "Tekan Tolak/Nanti Saja pada kartu estimasi")
+            .row("Melihat total biaya", "Buka Reservasi lalu pilih Rincian Biaya")
+            .primary("Mengerti")
+            .show()
+    }
+
+    fun rupiah(value: Int): String =
+        "Rp " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(value)
+
+    private fun toast(context: Context, message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+}

@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/am_background"
+    android:orientation="vertical">
+    <include layout="@layout/am_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/am_pill"
+                android:backgroundTint="@color/am_blue_soft"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:id="@+id/tabUpcoming"
+                    android:layout_weight="1.15"
+                    android:gravity="center"
+                    android:background="@drawable/am_pill"
+                    android:backgroundTint="@color/am_blue_soft"
+                    android:orientation="horizontal">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:id="@+id/dotTab"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_peach" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/am_text"
+                        android:textStyle="bold"
+                        android:id="@+id/txtTabLabel"
+                        android:maxLines="1" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="10sp"
+                        android:textColor="@color/am_ink"
+                        android:textStyle="bold"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_blue_track"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:paddingTop="1dp"
+                        android:paddingBottom="1dp"
+                        android:gravity="center_vertical"
+                        android:id="@+id/txtTabCount"
+                        android:layout_marginStart="6dp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:id="@+id/tabInProgress"
+                    android:layout_weight="1.4"
+                    android:gravity="center"
+                    android:background="@drawable/am_pill"
+                    android:backgroundTint="@color/am_blue_soft"
+                    android:orientation="horizontal">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:id="@+id/dotTab"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_peach" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/am_text"
+                        android:textStyle="bold"
+                        android:id="@+id/txtTabLabel"
+                        android:maxLines="1" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="10sp"
+                        android:textColor="@color/am_ink"
+                        android:textStyle="bold"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_blue_track"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:paddingTop="1dp"
+                        android:paddingBottom="1dp"
+                        android:gravity="center_vertical"
+                        android:id="@+id/txtTabCount"
+                        android:layout_marginStart="6dp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:id="@+id/tabCompleted"
+                    android:layout_weight="0.95"
+                    android:gravity="center"
+                    android:background="@drawable/am_pill"
+                    android:backgroundTint="@color/am_blue_soft"
+                    android:orientation="horizontal">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:id="@+id/dotTab"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_peach" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/am_text"
+                        android:textStyle="bold"
+                        android:id="@+id/txtTabLabel"
+                        android:maxLines="1" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="10sp"
+                        android:textColor="@color/am_ink"
+                        android:textStyle="bold"
+                        android:background="@drawable/am_pill"
+                        android:backgroundTint="@color/am_blue_track"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:paddingTop="1dp"
+                        android:paddingBottom="1dp"
+                        android:gravity="center_vertical"
+                        android:id="@+id/txtTabCount"
+                        android:layout_marginStart="6dp" />
+                </LinearLayout>
+            </LinearLayout>
+            <androidx.recyclerview.widget.RecyclerView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/rvReservations"
+                android:layout_marginTop="24dp"
+                android:nestedScrollingEnabled="false" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:textColor="@color/am_muted"
+                android:text="Belum ada reservasi"
+                android:id="@+id/txtReservationEmpty"
+                android:gravity="center"
+                android:visibility="gone"
+                android:paddingStart="32dp"
+                android:paddingEnd="32dp"
+                android:paddingTop="32dp"
+                android:paddingBottom="32dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/am_bg_towing"
+                android:gravity="center_vertical"
+                android:layout_marginTop="24dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/am_ic_tow"
+                    android:scaleType="center"
+                    android:importantForAccessibility="no"
+                    android:background="@drawable/am_pill"
+                    android:backgroundTint="@color/am_orange" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/am_ink"
+                        android:text="Butuh Bantuan Darurat Derek?"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/am_text"
+                        android:text="AutoMate Roadside 24/7 Siaga" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:id="@+id/btnCallTowing"
+                    android:gravity="center"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/am_round_8"
+                    android:backgroundTint="@color/am_navy"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textColor="@color/white"
+                        android:text="Panggil"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:layout_marginEnd="6dp" />
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:src="@drawable/am_ic_arrow"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>
