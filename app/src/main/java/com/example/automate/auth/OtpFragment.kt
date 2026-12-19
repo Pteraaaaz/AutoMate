@@ -18,9 +18,6 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
         val now = SystemClock.elapsedRealtime()
         expiresAt = savedInstanceState?.getLong("expiry") ?: (now + DemoOtp.VALIDITY_MS)
         resendAt = savedInstanceState?.getLong("resend") ?: (now + DemoOtp.RESEND_MS)
-        val origin = requireArguments().getString("origin").orEmpty()
-        view.findViewById<TextView>(R.id.otp_destination).text =
-            "${if (origin == "register") "Langkah 2 dari 2 • Pendaftaran" else "Masuk cepat via WhatsApp"}\nKode untuk ${AuthValidation.mask(requireArguments().getString("phone").orEmpty())}"
         // A single numeric field supports whole-code paste and accessibility without focus hopping.
         input(R.id.otp_code).apply {
             filters = arrayOf(android.text.InputFilter.LengthFilter(DemoOtp.LENGTH))

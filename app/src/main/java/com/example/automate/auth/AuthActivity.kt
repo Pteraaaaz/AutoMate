@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.example.automate.MainActivity
 import com.example.automate.R
+import com.example.automate.SessionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** A separate host keeps authentication outside the main bottom navigation. */
@@ -19,9 +20,28 @@ class AuthActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_auth)
+
+        val sessionManager = SessionManager(this)
+
+        if (sessionManager.isLoggedIn()) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+
         supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
-                findViewById<View>(R.id.auth_header).visibility = if (f is WelcomeFragment) View.GONE else View.VISIBLE
+                val header = findViewById<View>(R.id.auth_header)
+                val title = findViewById<android.widget.TextView>(R.id.auth_header_title)
+
+                header.visibility = if (f is WelcomeFragment) View.GONE else View.VISIBLE
+
+                title.text = when (f) {
+                    is LoginFragment -> "Login"
+                    is RegisterFragment -> "Register"
+                    is OtpFragment -> "Verifikasi OTP"
+                    else -> "AutoMate"
+                }
             }
         }, false)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.auth_root)) { view, insets ->
@@ -31,9 +51,6 @@ class AuthActivity : AppCompatActivity() {
             insets
         }
         findViewById<View>(R.id.auth_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        findViewById<View>(R.id.auth_help).setOnClickListener {
-            message("Butuh Bantuan?", "Ini adalah pratinjau frontend AutoMate. Layanan bantuan belum tersedia. Untuk mencoba OTP lokal, gunakan kode 123456.")
-        }
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction().replace(R.id.auth_container, WelcomeFragment()).commit()
         }
@@ -72,8 +89,14 @@ class AuthActivity : AppCompatActivity() {
             .setMessage("Validasi lokal berhasil. Akun dan sesi autentikasi nyata belum dibuat. Anda dapat melanjutkan ke pratinjau beranda.")
             .setNegativeButton("Tetap di sini", null)
             .setPositiveButton("Buka Beranda Demo") { _, _ ->
+
+                // Simpan status login
+                SessionManager(this).saveLogin()
+
+                // Buka halaman utama
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
+
             }.show()
     }
 }

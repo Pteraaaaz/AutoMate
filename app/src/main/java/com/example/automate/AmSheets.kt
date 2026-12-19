@@ -57,8 +57,8 @@ object AmSheets {
     fun towing(context: Context) {
         AmSheet(context, R.drawable.am_ic_tow, "Derek Darurat 24 Jam", "Periksa data sebelum meminta")
             .row("Lokasi jemput", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
-            .row("Kendaraan", "Honda HR-V • B 1824 SM", icon = R.drawable.am_ic_car)
-            .row("Perkiraan tiba", "20–30 menit", icon = R.drawable.am_ic_progress)
+            .row("Kendaraan", "Honda HR-V ΓÇó B 1824 SM", icon = R.drawable.am_ic_car)
+            .row("Perkiraan tiba", "20ΓÇô30 menit", icon = R.drawable.am_ic_progress)
             .primary("Minta Derek") { towingSent(context) }
             .secondary("Batal")
             .show()
@@ -74,7 +74,7 @@ object AmSheets {
     fun tracking(context: Context, reservation: Reservation) {
         AmSheet(
             context, R.drawable.am_ic_cctv, "Live CCTV & Posisi",
-            "${reservation.carName} • ${reservation.plateNumber}"
+            "${reservation.carName} ΓÇó ${reservation.plateNumber}"
         )
             .row("Kamera bengkel", "Siaran belum terhubung", icon = R.drawable.am_ic_cctv)
             .row("Posisi unit", reservation.workshopName, icon = R.drawable.am_ic_location)

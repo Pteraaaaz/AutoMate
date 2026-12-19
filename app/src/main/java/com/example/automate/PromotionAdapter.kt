@@ -1,5 +1,6 @@
 package com.example.automate
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -7,14 +8,27 @@ import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 
 class PromotionAdapter(
-    private val promotions: List<Int>
+    private val promotions: List<Promotion>,
+    private val onPromotionClick: (PromotionDestination) -> Unit
 ) : RecyclerView.Adapter<PromotionAdapter.PromotionViewHolder>() {
 
     class PromotionViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
-        val image: ImageView =
-            itemView.findViewById(R.id.imgPromotion)
+        private val image = itemView.findViewById<ImageView>(
+            R.id.imgPromotion
+        )
+
+        fun bind(
+            promotion: Promotion,
+            onPromotionClick: (PromotionDestination) -> Unit
+        ) {
+            image.setImageResource(promotion.imageRes)
+
+            itemView.setOnClickListener {
+                onPromotionClick(promotion.destination)
+            }
+        }
     }
 
     override fun onCreateViewHolder(
@@ -25,6 +39,15 @@ class PromotionAdapter(
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_promotion, parent, false)
 
+        val params = view.layoutParams
+
+        val density = parent.context.resources.displayMetrics.density
+
+        // Sisakan ruang 16dp di kiri dan 48dp untuk peek banner berikutnya
+        params.width = parent.width - (64 * density).toInt()
+
+        view.layoutParams = params
+
         return PromotionViewHolder(view)
     }
 
@@ -32,7 +55,10 @@ class PromotionAdapter(
         holder: PromotionViewHolder,
         position: Int
     ) {
-        holder.image.setImageResource(promotions[position])
+        holder.bind(
+            promotions[position],
+            onPromotionClick
+        )
     }
 
     override fun getItemCount(): Int {

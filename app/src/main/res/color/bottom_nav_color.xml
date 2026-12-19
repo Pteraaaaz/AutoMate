@@ -3,7 +3,7 @@
 
     <item
         android:state_checked="true"
-        android:color="#F97316" />
+        android:color="@color/primary_orange" />
 
     <item
         android:color="#9295A3" />

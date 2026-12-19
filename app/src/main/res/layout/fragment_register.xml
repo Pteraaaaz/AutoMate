@@ -12,78 +12,6 @@
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingBottom="24dp">
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:background="@drawable/auth_hero"
-      android:paddingTop="8dp"
-      android:paddingBottom="12dp">
-      <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:background="@drawable/auth_soft"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="5dp">
-        <ImageView
-          android:layout_width="15dp"
-          android:layout_height="15dp"
-          android:src="@drawable/auth_ic_service"
-          android:importantForAccessibility="no" />
-        <TextView
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:text="Akses Ekosistem Servis #1"
-          android:textSize="11sp"
-          android:textColor="@color/auth_ink"
-          android:layout_marginStart="7dp" />
-      </LinearLayout>
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Buat Akun AutoMate"
-        android:textSize="25sp"
-        android:textColor="@color/auth_ink"
-        android:textStyle="bold"
-        android:layout_marginTop="12dp" />
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:background="@drawable/auth_card"
-        android:padding="12dp"
-        android:layout_marginTop="18dp">
-        <TextView
-          android:layout_width="32dp"
-          android:layout_height="32dp"
-          android:text="1"
-          android:textSize="17sp"
-          android:textColor="@android:color/white"
-          android:gravity="center"
-          android:textStyle="bold"
-          android:background="@drawable/auth_step"
-          android:padding="4dp" />
-        <TextView
-          android:layout_width="0dp"
-          android:layout_weight="1"
-          android:layout_height="wrap_content"
-          android:text="Langkah 1 dari 2\nProfil Pemilik Kendaraan"
-          android:textSize="12sp"
-          android:textColor="@color/auth_ink"
-          android:layout_marginStart="12dp"
-          android:lineSpacingExtra="3dp" />
-        <View
-          android:layout_width="30dp"
-          android:layout_height="7dp"
-          android:background="@drawable/auth_rust" />
-        <View
-          android:layout_width="16dp"
-          android:layout_height="7dp"
-          android:layout_marginStart="6dp"
-          android:background="@drawable/auth_bar" />
-      </LinearLayout>
-    </LinearLayout>
     <TextView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
@@ -569,47 +497,5 @@
       app:icon="@drawable/auth_ic_login"
       app:iconGravity="textEnd"
       app:iconTint="@color/auth_rust" />
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:gravity="center_vertical"
-      android:background="@drawable/auth_trust"
-      android:padding="14dp"
-      android:layout_marginTop="20dp">
-      <ImageView
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:src="@drawable/auth_ic_shield"
-        android:importantForAccessibility="no" />
-      <TextView
-        android:layout_width="0dp"
-        android:layout_weight="1"
-        android:layout_height="wrap_content"
-        android:text="Enkripsi 256-bit"
-        android:textSize="10sp"
-        android:textColor="@color/auth_ink"
-        android:layout_marginStart="6dp" />
-      <ImageView
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:src="@drawable/auth_ic_handshake"
-        android:importantForAccessibility="no" />
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Garansi Montir Resmi"
-        android:textSize="10sp"
-        android:textColor="@color/auth_ink"
-        android:layout_marginStart="6dp" />
-    </LinearLayout>
-    <TextView
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text="Mode demo lokal • data belum dikirim atau disimpan ke server."
-      android:textSize="10sp"
-      android:textColor="@color/auth_ink"
-      android:gravity="center"
-      android:layout_marginTop="22dp"
-      android:textColorHint="@color/auth_muted" />
   </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -7,55 +7,40 @@
   android:layout_height="match_parent"
   android:orientation="vertical"
   android:background="@color/auth_background">
+
   <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="56dp"
-    android:gravity="center_vertical"
-    android:paddingHorizontal="12dp"
-    android:id="@+id/auth_header"
-    android:visibility="gone">
+      android:id="@+id/auth_header"
+      android:layout_width="match_parent"
+      android:layout_height="56dp"
+      android:gravity="center_vertical"
+      android:paddingHorizontal="20dp"
+      android:orientation="horizontal"
+      android:visibility="gone">
+
     <ImageButton
-      android:id="@+id/auth_back"
-      android:layout_width="40dp"
-      android:layout_height="48dp"
-      android:src="@drawable/auth_ic_back"
-      android:contentDescription="Kembali"
-      android:background="?attr/selectableItemBackgroundBorderless"
-      app:tint="@color/auth_ink" />
-    <LinearLayout
-      android:layout_width="30dp"
-      android:layout_height="wrap_content"
-      android:orientation="vertical">
-      <ImageView
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:src="@drawable/auth_header_car"
-        android:importantForAccessibility="no" />
-      <TextView
-        android:layout_width="match_parent"
+        android:id="@+id/auth_back"
+        android:layout_width="40dp"
+        android:layout_height="48dp"
+        android:src="@drawable/auth_ic_back"
+        android:contentDescription="Kembali"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        app:tint="@color/auth_ink" />
+
+    <TextView
+        android:id="@+id/auth_header_title"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="AutoMate"
-        android:textSize="6sp"
-        android:textColor="@color/auth_ink"
-        android:gravity="center"
-        android:textStyle="bold|italic" />
-    </LinearLayout>
-    <Space
-      android:layout_width="0dp"
-      android:layout_weight="1"
-      android:layout_height="1dp" />
-    <com.google.android.material.button.MaterialButton
-      style="@style/Widget.Material3.Button.TextButton"
-      android:id="@+id/auth_help"
-      android:layout_width="wrap_content"
-      android:layout_height="48dp"
-      android:text="Butuh Bantuan?"
-      android:textSize="12sp"
-      android:textColor="@color/auth_rust" />
+        android:layout_marginStart="12dp"
+        android:text="Login"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="@color/auth_ink" />
+
   </LinearLayout>
+
   <androidx.fragment.app.FragmentContainerView
-    android:id="@+id/auth_container"
-    android:layout_width="match_parent"
-    android:layout_height="0dp"
-    android:layout_weight="1" />
+      android:id="@+id/auth_container"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
 </LinearLayout>

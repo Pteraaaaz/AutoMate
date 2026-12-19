@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 
 
@@ -81,20 +82,22 @@ class ServiceAdapter(
 
         } else {
 
-            holder.card.setCardBackgroundColor(Color.WHITE)
+            holder.card.setCardBackgroundColor(
+                ContextCompat.getColor(holder.itemView.context, R.color.white)
+            )
 
             holder.iconContainer.backgroundTintList =
                 ColorStateList.valueOf(
-                    Color.parseColor("#E6EEFF")
+                    ContextCompat.getColor(holder.itemView.context, R.color.primary_orange_light)
                 )
 
             holder.icon.imageTintList =
                 ColorStateList.valueOf(
-                    Color.parseColor("#B84B0A")
+                    ContextCompat.getColor(holder.itemView.context, R.color.primary_orange)
                 )
 
             holder.name.setTextColor(
-                Color.parseColor("#17253B")
+                ContextCompat.getColor(holder.itemView.context, R.color.navy)
             )
         }
 

@@ -7,7 +7,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
-        <include layout="@layout/am_header"
+        <include layout="@layout/header_pesan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
         <androidx.core.widget.NestedScrollView
@@ -178,7 +178,7 @@
                                     android:layout_height="wrap_content"
                                     android:textSize="10sp"
                                     android:textColor="@color/am_blue_track"
-                                    android:text="B 1824 SM • GANTI KAMPAS REM" />
+                                    android:text="B 1824 SM ΓÇó GANTI KAMPAS REM" />
                             </LinearLayout>
                             <LinearLayout
                                 android:layout_width="wrap_content"
@@ -275,7 +275,7 @@
                                         android:layout_height="wrap_content"
                                         android:textSize="10sp"
                                         android:textColor="@color/am_blue_track"
-                                        android:text="• Bosch Simatupang"
+                                        android:text="ΓÇó Bosch Simatupang"
                                         android:layout_weight="1"
                                         android:layout_marginStart="4dp"
                                         android:maxLines="1" />

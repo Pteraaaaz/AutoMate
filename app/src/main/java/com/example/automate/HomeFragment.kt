@@ -1,23 +1,42 @@
-
 package com.example.automate.fragments
 
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
+import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import com.example.automate.AmSheets
+import com.example.automate.BookingActivity
+import com.example.automate.ChatActivity
+import com.example.automate.ChatRepository
+import com.example.automate.NotificationActivity
+import com.example.automate.ProfileActivity
+import com.example.automate.ProfileStorage
+import com.example.automate.Promotion
 import com.example.automate.R
-import com.example.automate.ScheduleActivity
-import com.example.automate.ScheduleAdapter
-import com.example.automate.ScheduleRepository
 import com.example.automate.Service
 import com.example.automate.ServiceAdapter
-import com.example.automate.WorkshopActivity
 import com.example.automate.PromotionAdapter
-import java.time.LocalDateTime
+import com.example.automate.PromotionDestination
+import com.example.automate.ReservationAdapter
+import com.example.automate.ReservationTab
+import com.example.automate.VehicleActivity
+import com.example.automate.VehicleStorage
+import com.example.automate.Workshop
+import com.example.automate.WorkshopAction
+import com.example.automate.WorkshopAdapter
+import com.example.automate.WorkshopDetailActivity
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -29,52 +48,124 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         setupUpcomingSchedule(view)
         setupServices(view)
-        setupPromotions(view)
+        setupPromotions()
+
+        setupNearbyWorkshops(view)
+
+        val profileButton =
+            view.findViewById<com.google.android.material.imageview.ShapeableImageView>(
+                R.id.profile
+            )
+
+        profileButton.setOnClickListener {
+            val intent = Intent(
+                requireContext(),
+                ProfileActivity::class.java
+            )
+
+            startActivity(intent)
+        }
+
+        view.findViewById<View>(R.id.notificationBtn)
+            .setOnClickListener {
+                startActivity(
+                    Intent(
+                        requireContext(),
+                        NotificationActivity::class.java
+                    )
+                )
+            }
+
+        view.findViewById<TextView>(R.id.btnChooseVehicle)
+            .setOnClickListener {
+                startActivity(
+                    Intent(requireContext(), VehicleActivity::class.java)
+                )
+            }
+
+        view.findViewById<MaterialButton>(R.id.btnScheduleService)
+            .setOnClickListener {
+                openWorkshop("Servis Rutin")
+            }
     }
+
+    private val promotionHandler = Handler(Looper.getMainLooper())
+
+    private var promotionRecyclerView: RecyclerView? = null
+    private var promotionSnapHelper: PagerSnapHelper? = null
+
+    private var promotionRunnable: Runnable? = null
+
+    private val SLIDE_INTERVAL = 5_000L
 
     // =====================================
     // UPCOMING SCHEDULE
     // =====================================
 
+
     private fun setupUpcomingSchedule(view: View) {
-
-        val upcomingSchedules = ScheduleRepository.schedules
-            .filter {
-                it.dateTime.isAfter(LocalDateTime.now())
-            }
-            .sortedBy {
-                it.dateTime
-            }
-
-        val nearestSchedule = upcomingSchedules.firstOrNull()
-
         val recyclerView = view.findViewById<RecyclerView>(
             R.id.rvUpcomingSchedule
         )
 
-        recyclerView.layoutManager =
-            LinearLayoutManager(requireContext())
-
-        recyclerView.adapter = ScheduleAdapter(
-            nearestSchedule?.let {
-                listOf(it)
-            } ?: emptyList()
+        val emptySchedule = view.findViewById<View>(
+            R.id.emptySchedule
         )
 
-        val detailsButton = view.findViewById<TextView>(
-            R.id.btnScheduleDetails
+        recyclerView.layoutManager = LinearLayoutManager(requireContext())
+
+        val adapter = ReservationAdapter(
+            onCostClick = {
+                AmSheets.cost(requireContext(), it)
+            },
+            onChatClick = { reservation ->
+                val id = reservation.conversationId
+                if (id != null) {
+                    startActivity(
+                        ChatActivity.newIntent(requireContext(), id)
+                    )
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        "Belum ada percakapan untuk reservasi ini",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onTrackClick = {
+                AmSheets.tracking(requireContext(), it)
+            },
+            onCallClick = {
+                AmSheets.call(
+                    requireContext(),
+                    "Montir",
+                    it.workshopName
+                )
+            }
         )
 
-        detailsButton.setOnClickListener {
+        recyclerView.adapter = adapter
 
-            val intent = Intent(
-                requireContext(),
-                ScheduleActivity::class.java
-            )
+        // Ambil semua reservasi dengan status mendatang
+        val upcomingReservations = ReservationRepository
+            .byTab(ReservationTab.UPCOMING)
+            .take(1)
 
-            startActivity(intent)
-        }
+        adapter.submit(upcomingReservations)
+
+        recyclerView.visibility =
+            if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
+
+        emptySchedule.visibility =
+            if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+
+        // Tombol Rincian
+        view.findViewById<TextView>(R.id.btnScheduleDetails)
+            .setOnClickListener {
+                openUpcomingReservations()
+            }
     }
+
 
     // =====================================
     // AUTOMOTIVE SERVICES
@@ -147,15 +238,23 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         recyclerView.adapter = ServiceAdapter(services) { service ->
 
             when (service.id) {
+                1 -> openWorkshop("Servis Rutin")
+                2 -> openWorkshop("Oli & Filter")
+                3 -> openWorkshop("Rem & Ban")
+                4 -> openWorkshop("AC & Listrik")
+                5 -> openWorkshop("Body & Cat")
+                6 -> openWorkshop("Tune Up")
 
-                1, 2, 3, 4, 5, 6, 7, 8 -> {
+                7 -> {
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+                        .selectedItemId = R.id.nav_towing
+                }
 
-                    val intent = Intent(
-                        requireContext(),
-                        WorkshopActivity::class.java
-                    )
-
-                    startActivity(intent)
+                8 -> {
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+                        .selectedItemId = R.id.nav_message
                 }
             }
         }
@@ -165,17 +264,28 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     // PROMOTIONS
     // =====================================
 
-    private fun setupPromotions(view: View) {
+
+
+    private fun setupPromotions() {
 
         val promotions = listOf(
-            R.drawable.promo_1,
-            R.drawable.promo_2,
-            R.drawable.promo_3
+            Promotion(
+                R.drawable.promo_1,
+                PromotionDestination.SCHEDULE
+            ),
+            Promotion(
+                R.drawable.promo_2,
+                PromotionDestination.WORKSHOP
+            ),
+            Promotion(
+                R.drawable.promo_3,
+                PromotionDestination.SCHEDULE
+            )
         )
 
-        val recyclerView = view.findViewById<RecyclerView>(
+        val recyclerView = view?.findViewById<RecyclerView>(
             R.id.rvPromotions
-        )
+        ) ?: return
 
         recyclerView.layoutManager = LinearLayoutManager(
             requireContext(),
@@ -183,6 +293,384 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             false
         )
 
-        recyclerView.adapter = PromotionAdapter(promotions)
+        recyclerView.adapter = PromotionAdapter(promotions) { destination ->
+
+            when (destination) {
+
+                PromotionDestination.SCHEDULE -> {
+                    // Navigasi ke halaman jadwal
+                }
+
+                PromotionDestination.WORKSHOP -> {
+
+                    parentFragmentManager.beginTransaction()
+                        .replace(R.id.fragmentContainer, WorkshopFragment())
+                        .commit()
+
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(
+                            R.id.bottomNavigation
+                        )
+                        .selectedItemId = R.id.nav_workshop
+                }
+            }
+        }
+
+        promotionRecyclerView = recyclerView
+
+        // Add spacing only to first and last banner
+
+        val density = resources.displayMetrics.density
+        val gap = (12 * density).toInt()
+        val sideSpace = (8 * density).toInt()
+
+        recyclerView.addItemDecoration(
+            object : RecyclerView.ItemDecoration() {
+
+                override fun getItemOffsets(
+                    outRect: Rect,
+                    view: View,
+                    parent: RecyclerView,
+                    state: RecyclerView.State
+                ) {
+                    val position = parent.getChildAdapterPosition(view)
+                    val itemCount = state.itemCount
+
+                    // Gap simetris
+                    outRect.left = gap / 2
+                    outRect.right = gap / 2
+
+                    // Padding slide pertama
+                    if (position == 0) {
+                        outRect.left += sideSpace
+                    }
+
+                    // Padding slide terakhir
+                    if (position == itemCount - 1) {
+                        outRect.right += sideSpace
+                    }
+                }
+            }
+        )
+
+
+        promotionSnapHelper = PagerSnapHelper()
+        promotionSnapHelper?.attachToRecyclerView(recyclerView)
     }
+
+
+    private fun startAutoSlide() {
+
+        stopAutoSlide()
+
+        val recyclerView = promotionRecyclerView ?: return
+
+        promotionRunnable = object : Runnable {
+
+            override fun run() {
+
+                val adapter = recyclerView.adapter ?: return
+                val layoutManager =
+                    recyclerView.layoutManager as? LinearLayoutManager
+                        ?: return
+
+                if (adapter.itemCount <= 1) return
+
+                // Cari posisi slide yang sedang aktif
+                val currentView =
+                    promotionSnapHelper?.findSnapView(layoutManager)
+
+                val currentPosition = currentView?.let {
+                    layoutManager.getPosition(it)
+                } ?: 0
+
+                // Pindah ke slide berikutnya
+                val nextPosition =
+                    (currentPosition + 1) % adapter.itemCount
+
+                // Smooth scrolling menuju tengah slide berikutnya
+                val smoothScroller =
+                    object : LinearSmoothScroller(requireContext()) {
+
+                        override fun calculateDtToFit(
+                            viewStart: Int,
+                            viewEnd: Int,
+                            boxStart: Int,
+                            boxEnd: Int,
+                            snapPreference: Int
+                        ): Int {
+                            return (boxStart + boxEnd) / 2 -
+                                    (viewStart + viewEnd) / 2
+                        }
+                    }
+
+                smoothScroller.targetPosition = nextPosition
+
+                layoutManager.startSmoothScroll(smoothScroller)
+
+                // Jadwalkan perpindahan berikutnya
+                promotionHandler.postDelayed(
+                    this,
+                    SLIDE_INTERVAL
+                )
+            }
+        }
+
+        promotionHandler.postDelayed(
+            promotionRunnable!!,
+            SLIDE_INTERVAL
+        )
+    }
+
+    private fun stopAutoSlide() {
+        promotionRunnable?.let {
+            promotionHandler.removeCallbacks(it)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        startAutoSlide()
+
+        val profileButton = view?.findViewById<
+                com.google.android.material.imageview.ShapeableImageView
+                >(R.id.profile) ?: return
+
+        val savedImage = ProfileStorage.getProfileImage(requireContext())
+
+        if (savedImage != null) {
+            profileButton.setImageURI(savedImage)
+        } else {
+            profileButton.setImageResource(R.drawable.ic_profile_default)
+        }
+
+        val greeting = view?.findViewById<TextView>(
+            R.id.txtGreeting
+        )
+
+        val fullName = ProfileStorage.getName(requireContext())
+        val firstName = fullName.trim().split("\\s+".toRegex()).firstOrNull()
+            ?: "Pengguna"
+
+        greeting?.text = "Halo, $firstName!"
+
+        VehicleStorage.initialize(requireContext())
+
+        val activeVehicle = VehicleStorage.getActiveVehicle(requireContext())
+
+        val txtVehicleName =
+            view?.findViewById<TextView>(R.id.txtVehicleName)
+
+        val txtVehicleDetails =
+            view?.findViewById<TextView>(R.id.txtVehicleDetails)
+
+        if (activeVehicle != null) {
+            txtVehicleName?.text = activeVehicle.getDisplayName()
+            txtVehicleDetails?.text = activeVehicle.getDisplayDetails()
+        } else {
+            txtVehicleName?.text = "Belum ada kendaraan"
+            txtVehicleDetails?.text = "Tambahkan kendaraan untuk memulai"
+        }
+    }
+
+    override fun onPause() {
+        stopAutoSlide()
+        super.onPause()
+    }
+
+    override fun onDestroyView() {
+        stopAutoSlide()
+        promotionRecyclerView = null
+        promotionSnapHelper = null
+        super.onDestroyView()
+    }
+
+    private fun setupNearbyWorkshops(root: View) {
+
+        val workshops = listOf(
+
+            Workshop(
+                id = 1,
+                name = "Bosch Car Service Simatupang",
+                imageRes = R.drawable.workshop_bosch,
+                tag = "Spesialis Mesin & Hybrid",
+                rating = 4.9,
+                reviewCount = 428,
+                distance = "1.2 km",
+                startingPrice = "Rp150.000",
+                isOpen = true,
+                openingHours = "Buka • 08:00–17:30 WIB",
+                facilities = listOf(
+                    "WiFi",
+                    "Ruang Tunggu",
+                    "Garansi 30 Hari"
+                ),
+                category = "Servis Rutin",
+                isOfficial = true,
+                isOpen24Hours = false,
+                hasHomeService = false
+            ),
+
+            Workshop(
+                id = 2,
+                name = "Auto2000 BSD",
+                imageRes = R.drawable.workshop_auto2000,
+                tag = "Garasi Resmi",
+                rating = 4.8,
+                reviewCount = 320,
+                distance = "2.5 km",
+                startingPrice = "Rp200.000",
+                isOpen = true,
+                openingHours = "Buka • 08:00–17:00 WIB",
+                facilities = listOf(
+                    "WiFi",
+                    "Ruang Tunggu",
+                    "Servis Berkala"
+                ),
+                category = "Servis Rutin",
+                isOfficial = true,
+                isOpen24Hours = false,
+                hasHomeService = false
+            ),
+
+            Workshop(
+                id = 3,
+                name = "Nawilis Quick Service",
+                imageRes = R.drawable.workshop_nawilis,
+                tag = "Spesialis Ban",
+                rating = 4.8,
+                reviewCount = 180,
+                distance = "3.1 km",
+                startingPrice = "Rp100.000",
+                isOpen = false,
+                openingHours = "Tutup • Buka besok 08:00 WIB",
+                facilities = listOf(
+                    "Ganti Ban",
+                    "Balancing",
+                    "Spooring"
+                ),
+                category = "Rem & Ban",
+                isOfficial = false,
+                isOpen24Hours = false,
+                hasHomeService = false
+            )
+
+        )
+
+        val recyclerView = root.findViewById<RecyclerView>(
+            R.id.rvNearbyWorkshops
+        )
+
+        recyclerView.layoutManager = LinearLayoutManager(requireContext())
+
+        recyclerView.isNestedScrollingEnabled = false
+
+        recyclerView.adapter = WorkshopAdapter(
+            workshops = workshops,
+            showChatButton = true,
+            showBookingButton = true
+        ) { workshop, action ->
+
+            when (action) {
+
+                WorkshopAction.DETAIL -> {
+                    val intent = Intent(
+                        requireContext(),
+                        WorkshopDetailActivity::class.java
+                    ).apply {
+                        putExtra("workshop_id", workshop.id)
+                        putExtra("workshop_name", workshop.name)
+                        putExtra("workshop_image", workshop.imageRes)
+                        putExtra("workshop_rating", workshop.rating.toFloat())
+                        putExtra("workshop_review_count", workshop.reviewCount)
+                        putExtra("workshop_distance", workshop.distance)
+                        putExtra("workshop_is_open", workshop.isOpen)
+                        putExtra("workshop_hours", workshop.openingHours)
+                        putStringArrayListExtra(
+                            "workshop_facilities",
+                            ArrayList(workshop.facilities)
+                        )
+                    }
+
+                    startActivity(intent)
+                }
+
+                WorkshopAction.CHAT -> {
+                    val conversationId = when (workshop.id) {
+                        1 -> ChatRepository.LIVE_CONVERSATION_ID
+                        3 -> 4
+                        else -> ChatRepository.createConversation(workshop)
+                    }
+
+                    startActivity(
+                        ChatActivity.newIntent(
+                            requireContext(),
+                            conversationId
+                        )
+                    )
+                }
+
+                WorkshopAction.BOOKING -> {
+                    val intent = Intent(
+                        requireContext(),
+                        BookingActivity::class.java
+                    )
+
+                    intent.putExtra("workshop_name", workshop.name)
+
+                    startActivity(intent)
+                }
+            }
+        }
+
+        // Lihat semua bengkel
+        root.findViewById<TextView>(
+            R.id.btnSeeAllWorkshops
+        ).setOnClickListener {
+
+            requireActivity()
+                .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+                .selectedItemId = R.id.nav_workshop
+
+            parentFragmentManager.beginTransaction()
+                .replace(
+                    R.id.fragmentContainer,
+                    WorkshopFragment.newInstance("Terdekat")
+                )
+                .commit()
+        }
+
+
+    }
+    private fun openWorkshop(category: String) {
+
+        // Pilih menu Bengkel di bottom navigation
+        requireActivity()
+            .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            .selectedItemId = R.id.nav_workshop
+
+        // Buka WorkshopFragment dengan kategori pilihan
+        parentFragmentManager.beginTransaction()
+            .replace(
+                R.id.fragmentContainer,
+                WorkshopFragment.newInstance(category)
+            )
+            .addToBackStack(null)
+            .commit()
+    }
+
+    private fun openUpcomingReservations() {
+        requireActivity()
+            .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            .selectedItemId = R.id.nav_reservation
+
+        parentFragmentManager.beginTransaction()
+            .replace(
+                R.id.fragmentContainer,ReservasiFragment.newInstance(
+                    ReservationTab.UPCOMING.name
+                )
+            )
+            .commit()
+    }
+
 }

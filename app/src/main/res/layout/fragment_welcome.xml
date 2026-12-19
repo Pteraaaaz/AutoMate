@@ -3,21 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/auth_ink">
+    android:background="@color/auth_background">
 
+    <!-- Logo AutoMate di tengah -->
     <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:src="@drawable/welcome_car"
-        android:scaleType="centerCrop"
-        android:importantForAccessibility="no" />
+        android:id="@+id/welcome_logo"
+        android:layout_width="300dp"
+        android:layout_height="300dp"
+        android:layout_gravity="center"
+        android:src="@drawable/logo_automate"
+        android:scaleType="fitCenter"
+        android:contentDescription="Logo AutoMate" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/welcome_photo_scrim"
-        android:importantForAccessibility="no" />
-
+    <!-- Konten bagian bawah -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -26,7 +24,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical"
             android:gravity="bottom"
             android:paddingStart="24dp"
@@ -38,7 +36,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_title"
-                android:textColor="@color/white"
+                android:textColor="@color/auth_ink"
                 android:textSize="26sp"
                 android:textStyle="bold"
                 android:gravity="center"
@@ -50,8 +48,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/welcome_description"
-                android:textColor="@color/white"
-                android:alpha="0.9"
+                android:textColor="@color/auth_muted"
                 android:textSize="14sp"
                 android:gravity="center"
                 android:lineSpacingExtra="3sp"
@@ -70,7 +67,7 @@
                 android:textAllCaps="false"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/auth_ink"
+                android:textColor="@color/white"
                 app:backgroundTint="@color/auth_orange"
                 app:cornerRadius="28dp" />
 
@@ -90,7 +87,8 @@
                 android:textColor="@color/auth_ink"
                 app:backgroundTint="@color/white"
                 app:cornerRadius="28dp" />
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-</FrameLayout>
 
+</FrameLayout>

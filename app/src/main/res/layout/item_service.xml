@@ -10,7 +10,7 @@
 
     app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
-    app:cardBackgroundColor="#FFFFFF">
+    app:cardBackgroundColor="@color/white">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Servis Rutin"
-            android:textColor="#17253B"
+            android:textColor="@color/navy"
             android:textSize="12sp"
             android:textStyle="bold"
             android:gravity="center"

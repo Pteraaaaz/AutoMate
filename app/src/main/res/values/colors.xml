@@ -1,5 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+
+    <!-- Primary -->
+    <color name="primary_orange">#FF681B</color>
+    <color name="primary_orange_dark">#E9570B</color>
+    <color name="primary_orange_light">#FFF0E8</color>
+
+    <!-- Navy -->
+    <color name="navy">#17253B</color>
+    <color name="navy_light">#929BB2</color>
+
+    <!-- Neutral -->
+    <color name="white">#FFFFFF</color>
+    <color name="background">#F5F6F8</color>
+    <color name="text_secondary">#50515B</color>
+    <color name="text_muted">#929292</color>
+
+    <!-- Status -->
+    <color name="success">#16833B</color>
+    <color name="danger">#D62828</color>
+
+    <color name="am_background">#F8F9FF</color>
+    <color name="am_ink">#0B1C30</color>
+    <color name="am_text">#45464F</color>
+    <color name="am_muted">#76777D</color>
+    <color name="am_orange">#FD651E</color>
+    <color name="am_orange_dark">#A73A00</color>
+    <color name="am_blue_soft">#E5EEFF</color>
+    <color name="am_blue_pale">#EFF4FF</color>
+    <color name="am_blue_track">#DCE9FF</color>
+    <color name="am_peach">#FFDBCE</color>
+    <color name="am_navy">#131B2E</color>
+    <color name="am_green">#10B981</color>
+    <color name="am_black">#000000</color>
+    <color name="am_scrim">#CC0B1C30</color>
+    <color name="am_amber">#F59E0B</color>
+    <color name="am_mint">#ECFDF5</color>
+    <color name="am_green_dark">#047857</color>
+
 </resources>

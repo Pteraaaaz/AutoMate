@@ -1,12 +1,15 @@
 
 package com.example.automate
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.automate.fragments.HomeFragment
 import com.example.automate.fragments.PesanFragment
 import com.example.automate.fragments.ReservasiFragment
+import com.example.automate.fragments.TowingFragment
+import com.example.automate.fragments.WorkshopFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -19,6 +22,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         bottomNavigation = findViewById(R.id.bottomNavigation)
+
+        handleNavigationIntent(intent)
 
         updateMessageBadge()
 
@@ -33,14 +38,14 @@ class MainActivity : AppCompatActivity() {
             val selectedFragment: Fragment = when (item.itemId) {
 
                 R.id.nav_home -> HomeFragment()
-//
-//                R.id.nav_workshop -> CariBengkelFragment()
-//
+
+                R.id.nav_workshop -> WorkshopFragment()
+
                 R.id.nav_reservation -> ReservasiFragment()
-//
+
                 R.id.nav_message -> PesanFragment()
-//
-//                R.id.nav_towing -> DerekFragment()
+
+                R.id.nav_towing -> TowingFragment()
 
                 else -> HomeFragment()
             }
@@ -56,9 +61,10 @@ class MainActivity : AppCompatActivity() {
         updateMessageBadge()
     }
 
-    // Angka pesan belum dibaca di tab Pesan
+    // Update unread message badge
     fun updateMessageBadge() {
         val unread = ChatRepository.totalUnread()
+
         if (unread > 0) {
             bottomNavigation.getOrCreateBadge(R.id.nav_message).number = unread
         } else {
@@ -67,9 +73,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadFragment(fragment: Fragment) {
-
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commit()
+    }
+
+    private fun handleNavigationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("open_reservation", false) == true) {
+
+            val tab = intent.getStringExtra("reservation_tab")
+
+            bottomNavigation.selectedItemId = R.id.nav_reservation
+
+            supportFragmentManager.beginTransaction()
+                .replace(
+                    R.id.fragmentContainer,
+                    ReservasiFragment.newInstance(tab)
+                )
+                .commit()
+
+            intent.removeExtra("open_reservation")
+            intent.removeExtra("reservation_tab")
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNavigationIntent(intent)
     }
 }
