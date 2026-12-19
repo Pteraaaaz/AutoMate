@@ -20,7 +20,7 @@ class ReservationAdapter(
     private var reservations: List<Reservation> = emptyList()
 
     private val dateFormat = DateTimeFormatter.ofPattern(
-        "EEE, dd MMM ΓÇó HH:mm",
+        "EEE, dd MMM '•' HH:mm",
         Locale.forLanguageTag("id-ID")
     )
 

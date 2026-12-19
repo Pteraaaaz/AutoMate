@@ -30,7 +30,8 @@ data class Reservation(
     val costItems: List<CostItem>,
     val imageRes: Int,
     val progress: Int = 0,
-    val conversationId: Int? = null
+    val conversationId: Int? = null,
+    val notes: String? = null
 ) {
     val totalPrice: Int get() = costItems.sumOf { it.price }
 }

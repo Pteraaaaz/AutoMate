@@ -6,16 +6,21 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.automate.ChatActivity
+import com.example.automate.ChatRepository
 import com.example.automate.NotificationActivity
 import com.example.automate.ProfileActivity
+import com.example.automate.ProfileStorage
 import com.example.automate.R
 import com.example.automate.Towing
 import com.example.automate.TowingDetailActivity
 import com.example.automate.adapters.TowingAdapter
+import com.google.android.material.imageview.ShapeableImageView
 
 class TowingFragment : Fragment(R.layout.fragment_towing) {
 
@@ -28,6 +33,20 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
         savedInstanceState: Bundle?
     ) {
         super.onViewCreated(view, savedInstanceState)
+
+        val profileImage = view.findViewById<ImageView>(R.id.btnProfileTowing)
+
+        val savedImage = ProfileStorage.getProfileImage(requireContext())
+
+        if (savedImage != null) {
+            profileImage.setImageURI(savedImage)
+        } else {
+            profileImage.setImageResource(R.drawable.am_profile)
+        }
+
+        profileImage.setOnClickListener {
+            startActivity(Intent(requireContext(), ProfileActivity::class.java))
+        }
 
         setupRecyclerView(view)
         loadDummyTowing()
@@ -54,11 +73,17 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
 
         towingAdapter = TowingAdapter(
             onCall = { towing ->
-                Toast.makeText(
+                val conversationId =
+                    ChatRepository.createTowingConversation(towing)
+
+                val intent = ChatActivity.newIntent(
                     requireContext(),
-                    "Penyedia dipilih: ${towing.name}. Chat akan diintegrasikan nanti.",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    conversationId
+                ).apply {
+                    putExtra("show_towing_form", true)
+                }
+
+                startActivity(intent)
             },
 
             onDetail = { towing ->
@@ -165,5 +190,19 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
 
             override fun afterTextChanged(s: Editable?) {}
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        view?.findViewById<ImageView>(R.id.btnProfileTowing)?.let {
+            val savedImage = ProfileStorage.getProfileImage(requireContext())
+
+            if (savedImage != null) {
+                it.setImageURI(savedImage)
+            } else {
+                it.setImageResource(R.drawable.am_profile)
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.automate
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.EditText
@@ -14,6 +15,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.automate.auth.AuthActivity
 import com.google.android.material.button.MaterialButton
 
 class ProfileActivity : AppCompatActivity() {
@@ -84,6 +86,36 @@ class ProfileActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             finish()
         }
+
+        // Tombol Logout
+        findViewById<MaterialButton>(R.id.btnLogout)
+            .setOnClickListener {
+                AlertDialog.Builder(this)
+                    .setTitle("Logout")
+                    .setMessage("Apakah Anda yakin ingin keluar dari akun?")
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Logout") { _, _ ->
+
+                        // Hapus sesi login
+                        SessionManager(this).logout()
+
+                        // Hapus sesi login
+                        SessionManager(this).logout()
+
+                        // Kembali ke halaman autentikasi
+                        val intent = Intent(
+                            this,
+                            AuthActivity::class.java
+                        ).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+
+                        startActivity(intent)
+                        finish()
+                    }
+                    .show()
+            }
     }
 
     private fun loadProfileData() {

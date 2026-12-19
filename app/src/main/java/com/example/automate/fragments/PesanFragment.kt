@@ -1,5 +1,6 @@
 ﻿package com.example.automate.fragments
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -18,7 +19,11 @@ import com.example.automate.ChatRepository
 import com.example.automate.ConversationAdapter
 import com.example.automate.ConversationFilter
 import com.example.automate.MainActivity
+import com.example.automate.NotificationActivity
+import com.example.automate.ProfileActivity
+import com.example.automate.ProfileStorage
 import com.example.automate.R
+import com.google.android.material.imageview.ShapeableImageView
 
 class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
@@ -40,17 +45,21 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         view.findViewById<TextView>(R.id.txtHeaderTitle).text = "Pesan & Diskusi"
 
         val search = view.findViewById<EditText>(R.id.edtSearch)
-        view.findViewById<View>(R.id.btnHeaderSearch).setOnClickListener {
-            search.requestFocus()
-            context?.getSystemService(InputMethodManager::class.java)
-                ?.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT)
-        }
-        view.findViewById<View>(R.id.btnHeaderFilter).setOnClickListener {
-            showFilterSheet()
-        }
+
         view.findViewById<View>(R.id.btnHeaderBell).setOnClickListener {
-            AmSheets.notifications(requireContext())
+            startActivity(Intent(requireContext(), NotificationActivity::class.java))
         }
+        val profileImage =
+            view.findViewById<ShapeableImageView>(R.id.btnHeaderProfile)
+
+        ProfileStorage.getProfileImage(requireContext())?.let {
+            profileImage.setImageURI(it)
+        }
+
+        profileImage.setOnClickListener {
+            startActivity(Intent(requireContext(), ProfileActivity::class.java))
+        }
+
         view.findViewById<View>(R.id.btnVoice).setOnClickListener {
             showMessage("Pencarian suara belum tersedia")
         }
@@ -91,6 +100,16 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     override fun onResume() {
         super.onResume()
         render()
+
+        view?.findViewById<ShapeableImageView>(R.id.btnHeaderProfile)?.let {
+            val savedImage = ProfileStorage.getProfileImage(requireContext())
+
+            if (savedImage != null) {
+                it.setImageURI(savedImage)
+            } else {
+                it.setImageResource(R.drawable.am_profile)
+            }
+        }
     }
 
     private fun openChat(conversationId: Int) {

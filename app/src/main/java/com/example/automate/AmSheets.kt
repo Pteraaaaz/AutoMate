@@ -11,7 +11,7 @@ object AmSheets {
     fun cost(context: Context, reservation: Reservation) {
         val sheet = AmSheet(
             context, R.drawable.am_ic_cost, "Rincian Biaya",
-            "${reservation.workshopName} ΓÇó ${reservation.plateNumber}"
+            "${reservation.workshopName} • ${reservation.plateNumber}"
         )
         reservation.costItems.forEach {
             sheet.row(it.name, it.note, rupiah(it.price))

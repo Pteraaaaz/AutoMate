@@ -65,7 +65,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:gravity="center"
-                android:text="Γ£ò"
+                android:text="×"
                 android:textSize="14sp"
                 android:textColor="@color/am_text"
                 android:contentDescription="Tutup"

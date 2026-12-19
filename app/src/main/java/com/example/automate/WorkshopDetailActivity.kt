@@ -129,11 +129,35 @@ class WorkshopDetailActivity : AppCompatActivity() {
         findViewById<com.google.android.material.button.MaterialButton>(
             R.id.btnChatWorkshop
         ).setOnClickListener {
-            Toast.makeText(
-                this,
-                "Fitur Chat akan diintegrasikan kemudian.",
-                Toast.LENGTH_SHORT
-            ).show()
+
+            val workshopId = intent.getIntExtra("workshop_id", -1)
+
+            val existingConversation =
+                ChatRepository.findByWorkshopId(workshopId)
+
+            val conversationId = existingConversation?.id
+                ?: ChatRepository.createConversation(
+                    Workshop(
+                        id = workshopId,
+                        name = workshopName,
+                        imageRes = intent.getIntExtra(
+                            "workshop_image",
+                            R.drawable.ic_towing
+                        ),
+                        tag = "",
+                        rating = 0.0,
+                        reviewCount = 0,
+                        distance = "",
+                        startingPrice = "",
+                        isOpen = true,
+                        openingHours = "",
+                        facilities = emptyList()
+                    )
+                )
+
+            startActivity(
+                ChatActivity.newIntent(this, conversationId)
+            )
         }
     }
 }

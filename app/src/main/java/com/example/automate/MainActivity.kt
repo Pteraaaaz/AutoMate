@@ -1,6 +1,7 @@
 
 package com.example.automate
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
@@ -21,6 +22,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         bottomNavigation = findViewById(R.id.bottomNavigation)
+
+        handleNavigationIntent(intent)
 
         updateMessageBadge()
 
@@ -73,5 +76,30 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commit()
+    }
+
+    private fun handleNavigationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("open_reservation", false) == true) {
+
+            val tab = intent.getStringExtra("reservation_tab")
+
+            bottomNavigation.selectedItemId = R.id.nav_reservation
+
+            supportFragmentManager.beginTransaction()
+                .replace(
+                    R.id.fragmentContainer,
+                    ReservasiFragment.newInstance(tab)
+                )
+                .commit()
+
+            intent.removeExtra("open_reservation")
+            intent.removeExtra("reservation_tab")
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNavigationIntent(intent)
     }
 }

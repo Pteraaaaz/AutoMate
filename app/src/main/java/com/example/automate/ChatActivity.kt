@@ -1,16 +1,23 @@
 ﻿package com.example.automate
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class ChatActivity : AppCompatActivity() {
 
@@ -36,7 +43,7 @@ class ChatActivity : AppCompatActivity() {
         )
         findViewById<TextView>(R.id.txtChatName).text = conversation.name
         findViewById<TextView>(R.id.txtChatStatus).text =
-            if (conversation.isLive) "Online ΓÇó ${conversation.subtitle}" else conversation.subtitle
+            if (conversation.isLive) "Online • ${conversation.subtitle}" else conversation.subtitle
 
         // Info kendaraan hanya untuk servis yang sedang berjalan
         findViewById<View>(R.id.vehicleBanner).visibility =
@@ -71,7 +78,6 @@ class ChatActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnCall).setOnClickListener {
             AmSheets.call(this, conversation.name, conversation.subtitle)
         }
-        findViewById<View>(R.id.btnHelp).setOnClickListener { AmSheets.help(this) }
         findViewById<View>(R.id.btnSendLocation).setOnClickListener { showLocationSheet() }
         findViewById<View>(R.id.btnAttach).setOnClickListener { showAttachmentSheet() }
         findViewById<View>(R.id.btnMore).setOnClickListener { showMenuSheet(conversation) }
@@ -84,6 +90,15 @@ class ChatActivity : AppCompatActivity() {
         ).forEach { (id, message) ->
             findViewById<View>(id).setOnClickListener { showMessage(message) }
         }
+
+        if (intent.getBooleanExtra("show_towing_form", false)) {
+            intent.removeExtra("show_towing_form")
+
+            findViewById<View>(R.id.rvMessages).post {
+                showTowingRequestForm()
+            }
+        }
+
     }
 
     private fun confirmEstimate(estimate: ChatMessage.Estimate, approved: Boolean) {
@@ -156,6 +171,160 @@ class ChatActivity : AppCompatActivity() {
     private fun showMessage(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
+    private fun showTowingRequestForm() {
+        AlertDialog.Builder(this)
+            .setTitle("Permintaan Layanan Derek")
+            .setMessage("Apakah kendaraan Anda dalam kondisi darurat?")
+            .setCancelable(false)
+            .setPositiveButton("Ya, Darurat") { _, _ ->
+                ChatRepository.send(
+                    conversationId,
+                    "DARURAT: Saya membutuhkan bantuan derek segera. Mohon segera hubungi saya."
+                )
+                refreshMessages()
+            }
+            .setNegativeButton("Tidak, Jadwalkan") { _, _ ->
+                showScheduledTowingForm()
+            }
+            .setNeutralButton("Nanti") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun showScheduledTowingForm() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 8)
+        }
+
+        fun createField(hint: String): EditText {
+            return EditText(this).apply {
+                this.hint = hint
+                textSize = 14f
+                setSingleLine(true)
+            }
+        }
+
+        val edtDate = createField("Pilih tanggal derek")
+        val edtTime = createField("Pilih waktu derek")
+        val edtPickup = createField("Lokasi penjemputan")
+        val edtDestination = createField("Tujuan derek")
+
+        edtDate.isFocusable = false
+        edtDate.isClickable = true
+
+        edtTime.isFocusable = false
+        edtTime.isClickable = true
+
+        edtDate.setOnClickListener {
+            val calendar = Calendar.getInstance()
+
+            DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    val selected = Calendar.getInstance().apply {
+                        set(year, month, day)
+                    }
+
+                    edtDate.setText(
+                        SimpleDateFormat(
+                            "dd MMMM yyyy",
+                            Locale("id", "ID")
+                        ).format(selected.time)
+                    )
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            ).apply {
+                datePicker.minDate = System.currentTimeMillis()
+            }.show()
+        }
+
+        edtTime.setOnClickListener {
+            val calendar = Calendar.getInstance()
+
+            TimePickerDialog(
+                this,
+                { _, hour, minute ->
+                    edtTime.setText(
+                        String.format(
+                            Locale.getDefault(),
+                            "%02d:%02d",
+                            hour,
+                            minute
+                        )
+                    )
+                },
+                calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE),
+                true
+            ).show()
+        }
+
+        container.addView(edtDate)
+        container.addView(edtTime)
+        container.addView(edtPickup)
+        container.addView(edtDestination)
+
+        AlertDialog.Builder(this)
+            .setTitle("Jadwalkan Layanan Derek")
+            .setMessage("Lengkapi informasi penjemputan kendaraan.")
+            .setView(container)
+            .setCancelable(false)
+            .setPositiveButton("Kirim Permintaan", null)
+            .setNegativeButton("Batal", null)
+            .create()
+            .apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener {
+                            val date = edtDate.text.toString().trim()
+                            val time = edtTime.text.toString().trim()
+                            val pickup = edtPickup.text.toString().trim()
+                            val destination =
+                                edtDestination.text.toString().trim()
+
+                            when {
+                                date.isEmpty() ->
+                                    edtDate.error = "Pilih tanggal"
+
+                                time.isEmpty() ->
+                                    edtTime.error = "Pilih waktu"
+
+                                pickup.isEmpty() ->
+                                    edtPickup.error = "Masukkan lokasi penjemputan"
+
+                                destination.isEmpty() ->
+                                    edtDestination.error = "Masukkan tujuan derek"
+
+                                else -> {
+                                    val requestMessage = """
+                                    PERMINTAAN JADWAL DEREK
+
+                                    Status: Tidak darurat
+                                    Tanggal: $date
+                                    Waktu: $time
+                                    Lokasi penjemputan: $pickup
+                                    Tujuan derek: $destination
+                                """.trimIndent()
+
+                                    ChatRepository.send(
+                                        conversationId,
+                                        requestMessage
+                                    )
+
+                                    refreshMessages()
+                                    dismiss()
+                                }
+                            }
+                        }
+                }
+                show()
+            }
+    }
+
 
     companion object {
         private const val EXTRA_CONVERSATION_ID = "conversation_id"

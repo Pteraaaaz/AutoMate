@@ -140,26 +140,63 @@ class TowingDetailActivity : AppCompatActivity() {
                 finish()
             }
 
+        // Tombol Chat: langsung membuka percakapan
         findViewById<com.google.android.material.button.MaterialButton>(
             R.id.btnChatTowing
         ).setOnClickListener {
-            Toast.makeText(
-                this,
-                "Fitur Chat akan diintegrasikan kemudian.",
-                Toast.LENGTH_SHORT
-            ).show()
+            openTowingChat(showForm = false)
         }
 
+        // Tombol Panggil Derek: membuka chat dan formulir
         findViewById<com.google.android.material.button.MaterialButton>(
             R.id.btnCallTowingDetail
         ).setOnClickListener {
             if (isAvailable) {
+                openTowingChat(showForm = true)
+            } else {
                 Toast.makeText(
                     this,
-                    "Penyedia $towingName dipilih.",
+                    "Penyedia derek sedang tidak tersedia.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         }
+    }
+
+    private fun openTowingChat(showForm: Boolean) {
+        val towing = Towing(
+            id = intent.getIntExtra("towing_id", 0),
+            name = towingName,
+            imageRes = intent.getIntExtra(
+                "towing_image",
+                R.drawable.ic_towing
+            ),
+            rating = intent.getFloatExtra("towing_rating", 0f).toDouble(),
+            reviewCount = intent.getIntExtra("towing_review_count", 0),
+            distance = intent.getStringExtra("towing_distance") ?: "-",
+            startingPrice = intent.getStringExtra("towing_price") ?: "-",
+            isAvailable = isAvailable,
+            isOpen24Hours = intent.getBooleanExtra(
+                "towing_24_hours",
+                false
+            ),
+            estimatedArrival = intent.getStringExtra("towing_eta") ?: "-",
+            services = intent.getStringArrayListExtra("towing_services")
+                ?: arrayListOf()
+        )
+
+        val conversationId =
+            ChatRepository.createTowingConversation(towing)
+
+        val chatIntent = ChatActivity.newIntent(
+            this,
+            conversationId
+        ).apply {
+            if (showForm) {
+                putExtra("show_towing_form", true)
+            }
+        }
+
+        startActivity(chatIntent)
     }
 }

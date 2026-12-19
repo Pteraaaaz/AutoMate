@@ -1,4 +1,3 @@
-
 package com.example.automate.fragments
 
 import android.content.Intent
@@ -16,7 +15,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import com.example.automate.AmSheets
 import com.example.automate.BookingActivity
+import com.example.automate.ChatActivity
+import com.example.automate.ChatRepository
 import com.example.automate.NotificationActivity
 import com.example.automate.ProfileActivity
 import com.example.automate.ProfileStorage
@@ -29,6 +31,9 @@ import com.example.automate.Service
 import com.example.automate.ServiceAdapter
 import com.example.automate.PromotionAdapter
 import com.example.automate.PromotionDestination
+import com.example.automate.ReservationAdapter
+import com.example.automate.ReservationRepository
+import com.example.automate.ReservationTab
 import com.example.automate.VehicleActivity
 import com.example.automate.VehicleStorage
 import com.example.automate.Workshop
@@ -103,25 +108,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     // UPCOMING SCHEDULE
     // =====================================
 
+
     private fun setupUpcomingSchedule(view: View) {
-
-        val now = LocalDateTime.now()
-        val today = now.toLocalDate()
-        val tomorrow = today.plusDays(1)
-
-        // Ambil jadwal urgent: hari ini atau besok
-        val urgentSchedules = ScheduleRepository.schedules
-            .filter {
-                it.dateTime.isAfter(now) &&
-                        !it.dateTime.toLocalDate().isAfter(tomorrow)
-            }
-            .sortedBy {
-                it.dateTime
-            }
-
-        // Ambil jadwal urgent yang paling dekat
-        val nearestSchedule = urgentSchedules.firstOrNull()
-
         val recyclerView = view.findViewById<RecyclerView>(
             R.id.rvUpcomingSchedule
         )
@@ -130,35 +118,60 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             R.id.emptySchedule
         )
 
-        if (nearestSchedule == null) {
-            recyclerView.visibility = View.GONE
-            emptySchedule.visibility = View.VISIBLE
-        } else {
-            recyclerView.visibility = View.VISIBLE
-            emptySchedule.visibility = View.GONE
-        }
+        recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        recyclerView.layoutManager =
-            LinearLayoutManager(requireContext())
-
-        recyclerView.adapter = ScheduleAdapter(
-            nearestSchedule?.let {
-                listOf(it)
-            } ?: emptyList()
+        val adapter = ReservationAdapter(
+            onCostClick = {
+                AmSheets.cost(requireContext(), it)
+            },
+            onChatClick = { reservation ->
+                val id = reservation.conversationId
+                if (id != null) {
+                    startActivity(
+                        ChatActivity.newIntent(requireContext(), id)
+                    )
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        "Belum ada percakapan untuk reservasi ini",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onTrackClick = {
+                AmSheets.tracking(requireContext(), it)
+            },
+            onCallClick = {
+                AmSheets.call(
+                    requireContext(),
+                    "Montir",
+                    it.workshopName
+                )
+            }
         )
 
-        val detailsButton = view.findViewById<TextView>(
-            R.id.btnScheduleDetails
-        )
+        recyclerView.adapter = adapter
 
-        detailsButton.setOnClickListener {
-            val intent = Intent(
-                requireContext(),
-                ScheduleActivity::class.java
-            )
-            startActivity(intent)
-        }
+        // Ambil semua reservasi dengan status mendatang
+        val upcomingReservations = ReservationRepository
+            .byTab(ReservationTab.UPCOMING)
+            .take(1)
+
+        adapter.submit(upcomingReservations)
+
+        recyclerView.visibility =
+            if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
+
+        emptySchedule.visibility =
+            if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+
+        // Tombol Rincian
+        view.findViewById<TextView>(R.id.btnScheduleDetails)
+            .setOnClickListener {
+                openUpcomingReservations()
+            }
     }
+
 
     // =====================================
     // AUTOMOTIVE SERVICES
@@ -245,7 +258,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
 
                 8 -> {
-                    // Tanya Montir: nanti diarahkan ke halaman Chat
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+                        .selectedItemId = R.id.nav_message
                 }
             }
         }
@@ -569,6 +584,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         requireContext(),
                         WorkshopDetailActivity::class.java
                     ).apply {
+                        putExtra("workshop_id", workshop.id)
                         putExtra("workshop_name", workshop.name)
                         putExtra("workshop_image", workshop.imageRes)
                         putExtra("workshop_rating", workshop.rating.toFloat())
@@ -586,11 +602,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
 
                 WorkshopAction.CHAT -> {
-                    Toast.makeText(
-                        requireContext(),
-                        "Chat: ${workshop.name}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    val conversationId = when (workshop.id) {
+                        1 -> ChatRepository.LIVE_CONVERSATION_ID
+                        3 -> 4
+                        else -> ChatRepository.createConversation(workshop)
+                    }
+
+                    startActivity(
+                        ChatActivity.newIntent(
+                            requireContext(),
+                            conversationId
+                        )
+                    )
                 }
 
                 WorkshopAction.BOOKING -> {
@@ -639,6 +662,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 WorkshopFragment.newInstance(category)
             )
             .addToBackStack(null)
+            .commit()
+    }
+
+    private fun openUpcomingReservations() {
+        requireActivity()
+            .findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            .selectedItemId = R.id.nav_reservation
+
+        parentFragmentManager.beginTransaction()
+            .replace(
+                R.id.fragmentContainer,ReservasiFragment.newInstance(
+                    ReservationTab.UPCOMING.name
+                )
+            )
             .commit()
     }
 

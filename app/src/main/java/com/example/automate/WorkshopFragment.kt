@@ -14,6 +14,8 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.BookingActivity
+import com.example.automate.ChatActivity
+import com.example.automate.ChatRepository
 import com.example.automate.NotificationActivity
 import com.example.automate.ProfileActivity
 import com.example.automate.ProfileStorage
@@ -181,16 +183,24 @@ class WorkshopFragment : Fragment() {
                 }
 
                 WorkshopAction.CHAT -> {
-                    // TODO: Buka halaman chat
+                    val conversationId = ChatRepository.createConversation(workshop)
+
+                    startActivity(
+                        ChatActivity.newIntent(
+                            requireContext(),
+                            conversationId
+                        )
+                    )
                 }
 
                 WorkshopAction.BOOKING -> {
                     val intent = Intent(
                         requireContext(),
                         BookingActivity::class.java
-                    )
-
-                    intent.putExtra("workshop_name", workshop.name)
+                    ).apply {
+                        putExtra("workshop_name", workshop.name)
+                        putExtra("workshop_image", workshop.imageRes)
+                    }
 
                     startActivity(intent)
                 }

@@ -109,11 +109,12 @@
         </LinearLayout>
 
         <LinearLayout
-            xmlns:android="http://schemas.android.com/apk/res/android"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="0dp">
 
             <!-- Section header -->
             <LinearLayout
@@ -147,7 +148,8 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvUpcomingSchedule"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" />
 
             <include
                 android:id="@+id/emptySchedule"
@@ -164,8 +166,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="24dp"
-            android:paddingBottom="20dp">
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvPromotions"

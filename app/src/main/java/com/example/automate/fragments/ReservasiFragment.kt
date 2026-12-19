@@ -1,5 +1,6 @@
 ﻿package com.example.automate.fragments
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -10,14 +11,20 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.AmSheets
 import com.example.automate.ChatActivity
+import com.example.automate.NotificationActivity
+import com.example.automate.ProfileActivity
+import com.example.automate.ProfileStorage
 import com.example.automate.R
 import com.example.automate.ReservationAdapter
 import com.example.automate.ReservationRepository
 import com.example.automate.ReservationTab
+import com.google.android.material.imageview.ShapeableImageView
 
 class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     private var selectedTab = ReservationTab.IN_PROGRESS
+
+    private var refreshReservations: (() -> Unit)? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -26,11 +33,28 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             selectedTab = ReservationTab.valueOf(it)
         }
 
-        view.findViewById<TextView>(R.id.txtHeaderTitle).text = "Reservasi"
-        view.findViewById<View>(R.id.btnHeaderSearch).visibility = View.GONE
-        view.findViewById<View>(R.id.btnHeaderFilter).visibility = View.GONE
+        if (savedInstanceState == null) {
+            arguments?.getString(ARG_TAB)?.let {
+                selectedTab = ReservationTab.valueOf(it)
+            }
+        }
+
         view.findViewById<View>(R.id.btnHeaderBell).setOnClickListener {
-            AmSheets.notifications(requireContext())
+            startActivity(
+                Intent(requireContext(), NotificationActivity::class.java)
+            )
+        }
+
+        val profileImage = view.findViewById<ShapeableImageView>(R.id.btnHeaderProfile)
+
+        // Tampilkan foto profil yang tersimpan
+        ProfileStorage.getProfileImage(requireContext())?.let {
+            profileImage.setImageURI(it)
+        }
+
+        // Buka halaman Account ketika foto profil diklik
+        profileImage.setOnClickListener {
+            startActivity(Intent(requireContext(), ProfileActivity::class.java))
         }
 
         val adapter = ReservationAdapter(
@@ -114,15 +138,21 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         }
 
+        val initialTab = arguments?.getString("initial_tab")
+
+        if (initialTab == "UPCOMING") {
+            selectedTab = ReservationTab.UPCOMING
+        }
+
+        refreshReservations = {
+            render()
+        }
+
         tabs.forEach { (tab, tabView) ->
             tabView.setOnClickListener {
                 selectedTab = tab
                 render()
             }
-        }
-
-        view.findViewById<View>(R.id.btnCallTowing).setOnClickListener {
-            AmSheets.towing(requireContext())
         }
 
         render()
@@ -139,5 +169,30 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     companion object {
         private const val KEY_TAB = "selected_tab"
+        private const val ARG_TAB = "initial_tab"
+
+        fun newInstance(tab: String?): ReservasiFragment {
+            return ReservasiFragment().apply {
+                arguments = Bundle().apply {
+                    putString("initial_tab", tab)
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        refreshReservations?.invoke()
+
+        view?.findViewById<ShapeableImageView>(R.id.btnHeaderProfile)?.let { image ->
+            val savedImage = ProfileStorage.getProfileImage(requireContext())
+
+            if (savedImage != null) {
+                image.setImageURI(savedImage)
+            } else {
+                image.setImageResource(R.drawable.am_profile)
+            }
+        }
     }
 }

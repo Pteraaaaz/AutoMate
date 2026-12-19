@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 // Data dummy, nanti diganti dengan data dari backend
 object ReservationRepository {
 
-    private val reservations = listOf(
+    private val reservations = mutableListOf(
         Reservation(
             1, "Bosch Car Service Simatupang", "Servis Berkala 30.000 KM + Tune Up",
             "Honda HR-V", "B 1824 SM", ReservationStatus.IN_PROGRESS,
@@ -96,5 +96,17 @@ object ReservationRepository {
         } else {
             result.sortedBy { it.appointmentAt }
         }
+    }
+
+    fun add(reservation: Reservation) {
+        reservations.add(reservation)
+    }
+
+    fun getAll(): List<Reservation> {
+        return reservations.toList()
+    }
+
+    fun getNextId(): Int {
+        return (reservations.maxOfOrNull { it.id } ?: 0) + 1
     }
 }

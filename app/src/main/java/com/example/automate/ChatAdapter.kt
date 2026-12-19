@@ -39,12 +39,12 @@ class ChatAdapter(
             is ChatMessage.Incoming -> {
                 view.findViewById<ImageView>(R.id.imgSenderAvatar)
                     .setImageResource(message.avatarRes)
-                view.text(R.id.txtChatMeta, "${message.sender} ΓÇó ${message.time}")
+                view.text(R.id.txtChatMeta, "${message.sender} • ${message.time}")
                 view.text(R.id.txtChatText, message.text)
             }
 
             is ChatMessage.Outgoing -> {
-                view.text(R.id.txtChatMeta, "Anda ΓÇó ${message.time}")
+                view.text(R.id.txtChatMeta, "Anda • ${message.time}")
                 view.text(R.id.txtChatText, message.text)
                 view.text(R.id.txtChatStatusLine, message.status)
             }

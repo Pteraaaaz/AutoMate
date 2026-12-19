@@ -1,8 +1,11 @@
 package com.example.automate
 
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.ImageButton
@@ -11,6 +14,10 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 
@@ -23,7 +30,7 @@ class BookingActivity : AppCompatActivity() {
     private lateinit var edtTime: TextInputEditText
     private lateinit var edtNotes: TextInputEditText
 
-    private var selectedVehicle: String = ""
+    private var selectedVehicle: Vehicle? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,32 +77,26 @@ class BookingActivity : AppCompatActivity() {
 
         actVehicle.setAdapter(adapter)
 
-        // Ambil kendaraan aktif
         val activeVehicleId = VehicleStorage.getActiveVehicleId(this)
 
         val activePosition = vehicles.indexOfFirst {
             it.id == activeVehicleId
         }
 
-        // Tampilkan kendaraan aktif
         if (activePosition != -1) {
-            actVehicle.setText(
-                vehicleNames[activePosition],
-                false
-            )
+            selectedVehicle = vehicles[activePosition]
+            actVehicle.setText(vehicleNames[activePosition], false)
         } else if (vehicles.isNotEmpty()) {
+            selectedVehicle = vehicles.first()
             actVehicle.setText(vehicleNames.first(), false)
         }
 
-        // Jika pengguna mengganti kendaraan
         actVehicle.setOnItemClickListener { _, _, position, _ ->
+            selectedVehicle = vehicles[position]
 
-            val selectedVehicle = vehicles[position]
-
-            // Jadikan kendaraan pilihan sebagai kendaraan aktif
             VehicleStorage.setActiveVehicle(
                 this,
-                selectedVehicle.id
+                selectedVehicle?.id
             )
         }
     }
@@ -183,38 +184,115 @@ class BookingActivity : AppCompatActivity() {
     }
 
     private fun confirmBooking() {
-        val vehicle = actVehicle.text.toString().trim()
-        val service = actService.text.toString().trim()
-        val date = edtDate.text.toString().trim()
-        val time = edtTime.text.toString().trim()
-        val notes = edtNotes.text.toString().trim()
+        try {
+            Log.d("BOOKING_DEBUG", "Mulai confirmBooking")
 
-        when {
-            vehicle.isEmpty() -> {
+            val vehicle = selectedVehicle
+            val service = actService.text.toString().trim()
+            val date = edtDate.text.toString().trim()
+            val time = edtTime.text.toString().trim()
+            val notes = edtNotes.text?.toString()?.trim().orEmpty()
+
+            Log.d("BOOKING_DEBUG", "Notes berhasil dibaca")
+
+            // Validasi
+            if (vehicle == null) {
                 actVehicle.error = "Pilih kendaraan terlebih dahulu"
+                return
             }
 
-            service.isEmpty() -> {
+            if (service.isEmpty()) {
                 actService.error = "Pilih jenis servis"
+                return
             }
 
-            date.isEmpty() -> {
+            if (date.isEmpty()) {
                 edtDate.error = "Pilih tanggal servis"
+                return
             }
 
-            time.isEmpty() -> {
+            if (time.isEmpty()) {
                 edtTime.error = "Pilih waktu servis"
+                return
             }
 
-            else -> {
-                Toast.makeText(
-                    this,
-                    "Pemesanan servis berhasil dikonfirmasi!",
-                    Toast.LENGTH_LONG
-                ).show()
+            Log.d("BOOKING_DEBUG", "Validasi berhasil")
 
+            // Parsing tanggal
+            val dateFormatter = DateTimeFormatter.ofPattern(
+                "dd MMMM yyyy",
+                Locale("id", "ID")
+            )
+
+            val appointmentDate = LocalDate.parse(date, dateFormatter)
+            val appointmentTime = LocalTime.parse(time)
+
+            val appointmentAt = LocalDateTime.of(
+                appointmentDate,
+                appointmentTime
+            )
+
+            Log.d("BOOKING_DEBUG", "Tanggal dan waktu berhasil diproses")
+
+            // Membuat reservasi
+            val reservation = Reservation(
+                id = ReservationRepository.getNextId(),
+                workshopName = edtWorkshop.text.toString(),
+                serviceName = service,
+                carName = "${vehicle.brand} ${vehicle.model}",
+                plateNumber = vehicle.plateNumber,
+                status = ReservationStatus.PENDING,
+                appointmentAt = appointmentAt,
+                costItems = emptyList(),
+                imageRes = intent.getIntExtra(
+                    "workshop_image",
+                    R.drawable.am_photo_bosch
+                ),
+                notes = notes
+            )
+
+            Log.d("BOOKING_DEBUG", "Objek reservation berhasil dibuat")
+
+            ReservationRepository.add(reservation)
+
+            Log.d("BOOKING_DEBUG", "Reservasi berhasil disimpan")
+
+            showBookingSuccess()
+
+        } catch (e: Exception) {
+            Log.e("BOOKING_DEBUG", "Booking gagal", e)
+
+            Toast.makeText(
+                this,
+                "Gagal: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun showBookingSuccess() {
+        Log.d("BOOKING_DEBUG", "Menampilkan dialog sukses")
+
+        AlertDialog.Builder(this)
+            .setTitle("Reservasi Berhasil!")
+            .setMessage(
+                "Reservasi Anda berhasil dibuat. " +
+                        "Silakan lihat reservasi pada menu Reservasi."
+            )
+            .setCancelable(false)
+            .setPositiveButton("OK") { _, _ ->
+                Log.d("BOOKING_DEBUG", "Tombol OK ditekan")
+
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    putExtra("open_reservation", true)
+                    putExtra("reservation_tab", "UPCOMING")
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+
+                startActivity(intent)
                 finish()
             }
-        }
+            .show()
     }
 }

@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:fillViewport="true"
+  android:clipToPadding="false">
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingBottom="24dp">
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:background="@drawable/auth_card"
+      android:padding="20dp">
+      <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/login_mode"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@drawable/auth_soft"
+        app:singleSelection="true"
+        app:selectionRequired="true"
+        app:checkedButton="@id/mode_phone">
+        <com.google.android.material.button.MaterialButton
+          style="@style/Widget.Material3.Button.OutlinedButton"
+          android:id="@+id/mode_phone"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="48dp"
+          android:text="WhatsApp / HP"
+          android:textSize="12sp"
+          android:textAllCaps="false"
+          app:icon="@drawable/auth_ic_phone"
+          app:iconGravity="textStart"
+          app:iconSize="17dp"
+          app:iconTint="@color/auth_mode_text"
+          app:backgroundTint="@color/auth_mode_background"
+          android:textColor="@color/auth_mode_text"
+          app:strokeWidth="0dp" />
+        <com.google.android.material.button.MaterialButton
+          style="@style/Widget.Material3.Button.OutlinedButton"
+          android:id="@+id/mode_email"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="48dp"
+          android:text="Email Akun"
+          android:textSize="12sp"
+          android:textAllCaps="false"
+          app:icon="@drawable/auth_ic_mail"
+          app:iconGravity="textStart"
+          app:iconSize="17dp"
+          app:iconTint="@color/auth_mode_text"
+          app:backgroundTint="@color/auth_mode_background"
+          android:textColor="@color/auth_mode_text"
+          app:strokeWidth="0dp" />
+      </com.google.android.material.button.MaterialButtonToggleGroup>
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp">
+        <TextView
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="wrap_content"
+          android:text="Nomor Ponsel / WhatsApp"
+          android:textSize="12sp"
+          android:textColor="@color/auth_ink"
+          android:id="@+id/login_identity_label" />
+        <ImageView
+          android:layout_width="12dp"
+          android:layout_height="12dp"
+          android:src="@drawable/auth_ic_lock"
+          android:importantForAccessibility="no"
+          android:id="@+id/login_status_icon"
+          app:tint="@color/auth_rust" />
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Terverifikasi"
+          android:textSize="10sp"
+          android:textColor="@color/auth_rust"
+          android:id="@+id/login_phone_status"
+          android:textColorHint="@color/auth_rust"
+          android:layout_marginStart="4dp" />
+      </LinearLayout>
+      <com.google.android.material.textfield.TextInputLayout
+        style="@style/AuthField"
+        android:id="@+id/login_identity_box"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:prefixText="🇮🇩 +62  "
+        app:expandedHintEnabled="false"
+        app:boxBackgroundColor="#EFF3FF"
+        app:endIconMode="custom"
+        app:endIconDrawable="@drawable/auth_ic_call">
+        <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/login_identity"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="50dp"
+          android:paddingVertical="13dp"
+          android:hint="812–3456–7890"
+          android:inputType="phone"
+          android:textColor="@color/auth_ink"
+          android:textColorHint="#7C7D87"
+          android:textSize="14sp"
+          android:singleLine="true"
+          android:saveEnabled="true" />
+      </com.google.android.material.textfield.TextInputLayout>
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="8dp">
+        <TextView
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="wrap_content"
+          android:text="Kata Sandi"
+          android:textSize="12sp"
+          android:textColor="@color/auth_ink" />
+        <com.google.android.material.button.MaterialButton
+          style="@style/Widget.Material3.Button.TextButton"
+          android:id="@+id/forgot"
+          android:layout_width="wrap_content"
+          android:layout_height="48dp"
+          android:text="Lupa Kata Sandi?"
+          android:textSize="10sp"
+          android:textAllCaps="false"
+          android:textColor="@color/auth_rust" />
+      </LinearLayout>
+      <com.google.android.material.textfield.TextInputLayout
+        style="@style/AuthField"
+        android:id="@+id/login_password_box"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:startIconDrawable="@drawable/auth_ic_lock"
+        app:endIconMode="password_toggle"
+        app:boxBackgroundColor="#EFF3FF">
+        <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/login_password"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="50dp"
+          android:paddingVertical="13dp"
+          android:hint="Masukkan setidaknya 8 karakter"
+          android:inputType="textPassword"
+          android:textColor="@color/auth_ink"
+          android:textColorHint="#7C7D87"
+          android:textSize="14sp"
+          android:singleLine="true"
+          android:saveEnabled="false" />
+      </com.google.android.material.textfield.TextInputLayout>
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp">
+        <com.google.android.material.checkbox.MaterialCheckBox
+          android:id="@+id/remember"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="48dp"
+          android:text="Ingat saya di perangkat ini"
+          android:textSize="11sp"
+          app:buttonTint="@color/auth_orange" />
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Aman"
+          android:textSize="10sp"
+          android:textColor="@color/auth_ink"
+          android:background="@drawable/auth_soft"
+          android:paddingHorizontal="8dp"
+          android:paddingVertical="3dp" />
+      </LinearLayout>
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/login_submit"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:minHeight="48dp"
+        android:insetTop="2dp"
+        android:insetBottom="2dp"
+        android:text="Masuk ke Akun"
+        android:textAllCaps="false"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/white"
+        app:backgroundTint="@color/auth_orange"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/auth_ic_arrow"
+        app:iconGravity="textEnd"
+        app:iconTint="@android:color/white"
+        app:iconSize="20dp" />
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="22dp"
+        android:layout_marginBottom="20dp">
+        <View
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="1dp"
+          android:background="@color/auth_stroke" />
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Atau masuk lebih cepat dengan"
+          android:textSize="10sp"
+          android:textColor="@color/auth_ink"
+          android:layout_marginHorizontal="10dp"
+          android:gravity="center" />
+        <View
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="1dp"
+          android:background="@color/auth_stroke" />
+      </LinearLayout>
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/google"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="52dp"
+          android:layout_marginEnd="6dp"
+          android:text="Google"
+          android:textSize="13sp"
+          android:textColor="@color/auth_ink"
+          android:textAllCaps="false"
+          app:backgroundTint="@color/auth_blue"
+          app:cornerRadius="12dp"
+          app:icon="@drawable/auth_google"
+          app:iconTint="@null"
+          app:iconGravity="textStart"
+          app:iconSize="20dp" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/apple"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:layout_height="52dp"
+          android:layout_marginStart="6dp"
+          android:text="Apple ID"
+          android:textSize="13sp"
+          android:textColor="@color/auth_ink"
+          android:textAllCaps="false"
+          app:backgroundTint="@color/auth_blue"
+          app:cornerRadius="12dp"
+          app:icon="@drawable/auth_apple"
+          app:iconTint="@null"
+          app:iconGravity="textStart"
+          app:iconSize="20dp" />
+      </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:background="@drawable/auth_trust"
+      android:padding="12dp"
+      android:layout_marginTop="16dp">
+      <View
+        android:layout_width="9dp"
+        android:layout_height="9dp"
+        android:background="@drawable/auth_step" />
+      <TextView
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="32 Bengkel Resmi siap melayani reservasi hari ini"
+        android:textSize="10sp"
+        android:textColor="@color/auth_ink"
+        android:layout_marginHorizontal="8dp" />
+      <ImageView
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:src="@drawable/auth_ic_wrench"
+        android:importantForAccessibility="no" />
+    </LinearLayout>
+    <TextView
+      android:id="@+id/to_register"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="48dp"
+      android:gravity="center"
+      android:layout_marginTop="18dp"
+      android:layout_marginBottom="8dp"
+      android:clickable="true"
+      android:focusable="true"
+      android:text="Belum punya akun AutoMate? Daftar Sekarang ›"
+      android:textSize="13sp"
+      android:textColor="@color/auth_ink" />
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="Dengan masuk, Anda menyetujui Ketentuan Layanan &amp; Kebijakan Privasi AutoMate."
+      android:textSize="10sp"
+      android:textColor="@color/auth_ink"
+      android:gravity="center"
+      android:lineSpacingExtra="3dp" />
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>
