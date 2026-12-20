@@ -8,10 +8,6 @@
     <item
       name="colorOnPrimary">@android:color/white</item>
     <item
-      name="android:fontFamily">@font/plus_jakarta_sans</item>
-    <item
-      name="fontFamily">@font/plus_jakarta_sans</item>
-    <item
       name="android:windowLightStatusBar">true</item>
     <item
       name="android:windowLightNavigationBar">true</item>

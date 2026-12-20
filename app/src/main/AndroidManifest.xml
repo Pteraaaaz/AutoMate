@@ -31,50 +31,50 @@
 
         <!-- Main Dashboard -->
         <activity
-            android:name=".MainActivity"
+            android:name=".home.MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ScheduleActivity"
+            android:name=".schedule.ScheduleActivity"
             android:exported="false" />
 
         <!-- Nathan: Chat -->
         <activity
-            android:name=".ChatActivity"
+            android:name=".chat.ChatActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Workshop -->
         <activity
-            android:name=".WorkshopDetailActivity"
+            android:name=".workshop.WorkshopDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Brayen: Profile -->
         <activity
-            android:name=".ProfileActivity"
+            android:name=".profile.ProfileActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".VehicleActivity"
+            android:name=".vehicle.VehicleActivity"
             android:exported="false"
             android:theme="@style/Theme.AutoMate"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".NotificationActivity"
+            android:name=".notification.NotificationActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".BookingActivity"
+            android:name=".booking.BookingActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".TowingDetailActivity"
+            android:name=".towing.TowingDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

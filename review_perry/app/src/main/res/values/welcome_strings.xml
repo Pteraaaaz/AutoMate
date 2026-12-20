@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="welcome_title">Selamat Datang</string>
-    <string name="welcome_description">Temukan bengkel terpercaya dan jadwalkan servis mobil dengan mudah bersama AutoMate.</string>
-    <string name="welcome_login">Login</string>
-    <string name="welcome_register">Register</string>
-</resources>

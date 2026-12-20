@@ -9,9 +9,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import com.example.automate.MainActivity
+import com.example.automate.home.MainActivity
 import com.example.automate.R
-import com.example.automate.SessionManager
+import com.example.automate.core.SessionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** A separate host keeps authentication outside the main bottom navigation. */
