@@ -1,4 +1,5 @@
 package com.example.automate.fragments
+import com.example.automate.ReservationRepository
 
 import android.content.Intent
 import android.graphics.Rect

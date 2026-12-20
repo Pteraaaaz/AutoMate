@@ -1,5 +1,4 @@
-﻿
-package com.example.automate.fragments
+﻿package com.example.automate.fragments
 
 import android.content.Intent
 import android.os.Bundle

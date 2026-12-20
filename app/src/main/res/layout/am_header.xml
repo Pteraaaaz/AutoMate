@@ -14,7 +14,7 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no"
         app:shapeAppearanceOverlay="@style/Am.Shape.Round8"
-        android:src="@drawable/am_logo" />
+        android:src="@drawable/logo_automate" />
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"

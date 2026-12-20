@@ -20,6 +20,7 @@
     <color name="success">#16833B</color>
     <color name="danger">#D62828</color>
 
+    <!-- AutoMate -->
     <color name="am_background">#F8F9FF</color>
     <color name="am_ink">#0B1C30</color>
     <color name="am_text">#45464F</color>
