@@ -122,6 +122,7 @@ object ReservationRepository {
                         model = model,
                         year = year.toIntOrNull() ?: java.time.Year.now().value,
                         licensePlate = plateNumber.trim(),
+                        color = "Black",
                         transmission = "AUTOMATIC",
                         fuelType = "GAS"
                     )

@@ -257,7 +257,7 @@ class BookingActivity : AppCompatActivity() {
                     serviceLabel = service,
                     brand = vehicle.brand,
                     model = vehicle.model,
-                    year = vehicle.year,
+                    year = vehicle.year.toString(),
                     plateNumber = vehicle.plateNumber,
                     appointmentAt = appointmentAt,
                     notes = notes

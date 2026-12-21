@@ -17,8 +17,9 @@ object VehicleSync {
     private fun request(v: Vehicle, transmission: String, fuelType: String) = CreateCarRequest(
         brand = v.brand,
         model = v.model,
-        year = v.year.toIntOrNull() ?: java.time.Year.now().value,
+        year = v.year ,
         licensePlate = v.plateNumber,
+        color = "Black",
         transmission = transmission,
         fuelType = fuelType
     )
@@ -32,7 +33,9 @@ object VehicleSync {
         // Kendaraan lama yang baru ada di HP dikirim ke server
         val serverPlates = cars.map { norm(it.licensePlate) }.toSet()
         var all = cars
-        local.filter { it.id.toIntOrNull() == null && norm(it.plateNumber) !in serverPlates }
+        local.filter {
+            norm(it.plateNumber) !in serverPlates
+        }
             .forEach { v ->
                 runCatching { repo.createCar(request(v, "AUTOMATIC", "GAS")) }
                     .getOrNull()?.let { all = all + it }
@@ -41,18 +44,22 @@ object VehicleSync {
         val colorByPlate = local.associate { norm(it.plateNumber) to it.color }
         val list = all.map {
             Vehicle(
-                id = it.id.toString(),
+                id = it.id,
                 brand = it.brand,
                 model = it.model,
-                year = it.year.toString(),
+                year = it.year,
                 plateNumber = it.licensePlate,
-                color = colorByPlate[norm(it.licensePlate)] ?: "-"
+                color = colorByPlate[norm(it.licensePlate)] ?: "-",
+                transmission = it.transmission,
+                fuelType = it.fuelType
             )
         }
         VehicleStorage.replaceAll(
             context,
             list,
-            activePlate?.let { p -> list.firstOrNull { norm(it.plateNumber) == p }?.id }
+            activePlate?.let { p ->
+                list.firstOrNull { norm(it.plateNumber) == p }?.id?.toString()
+            }
         )
         true
     } catch (_: Exception) {
@@ -70,8 +77,8 @@ object VehicleSync {
     }
 
     suspend fun update(context: Context, vehicle: Vehicle): String? = try {
-        val id = vehicle.id.toIntOrNull()
-        if (id == null) {
+        val id = vehicle.id
+        if (id <= 0) {
             repo.createCar(request(vehicle, "AUTOMATIC", "GAS"))
         } else {
             // Pertahankan jenis transmisi dan bahan bakar yang sudah tersimpan di server
@@ -89,7 +96,9 @@ object VehicleSync {
     }
 
     suspend fun delete(context: Context, vehicle: Vehicle): String? = try {
-        vehicle.id.toIntOrNull()?.let { repo.deleteCar(it) }
+        if (vehicle.id > 0) {
+            repo.deleteCar(vehicle.id)
+        }
         VehicleStorage.deleteVehicle(context, vehicle.id)
         null
     } catch (e: Exception) {

@@ -173,6 +173,7 @@ object VehicleStorage {
             context,
             vehicles.firstOrNull { it.id == keep }?.id ?: vehicles.firstOrNull()?.id
         )
+    }
     private fun generateLocalId(vehicles: List<Vehicle>): Int {
         val smallestNegativeId = vehicles
             .map { it.id }

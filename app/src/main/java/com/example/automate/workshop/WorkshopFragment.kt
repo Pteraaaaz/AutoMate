@@ -1,10 +1,8 @@
 
 package com.example.automate.fragments
 
-<<<<<<< Updated upstream
 import com.example.automate.chat.ChatLauncher
 import androidx.lifecycle.lifecycleScope
-=======
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -18,7 +16,6 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.launch
->>>>>>> Stashed changes
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable

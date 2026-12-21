@@ -69,9 +69,9 @@ class SessionManager(context: Context) {
     }
 
     // Token JWT dari backend, dipakai AuthInterceptor untuk chat dan reservasi
-    fun getAccessToken(): String? {
-        return preferences.getString("access_token", null)
-    }
+//    fun getAccessToken(): String? {
+//        return preferences.getString("access_token", null)
+//    }
 
     fun getPartnerId(): String? {
         return preferences.getString("partner_id", null)
