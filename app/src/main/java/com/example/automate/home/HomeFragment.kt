@@ -292,7 +292,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 PromotionDestination.WORKSHOP
             ),
             Promotion(
-                R.drawable.promo_2,
+                R.drawable.f4fefc74-85d9-4fa6-8415-ee416f1898a4,
                 PromotionDestination.TOWING
             ),
             Promotion(
