@@ -8,7 +8,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClient {
 
-    private const val BASE_URL = "http://10.34.142.148:3001/"
+    private const val BASE_URL = "http://192.168.0.165:3001/"
 
     @Volatile
     private var sessionManager: SessionManager? = null

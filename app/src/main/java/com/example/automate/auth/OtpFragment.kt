@@ -2,9 +2,12 @@ package com.example.automate.auth
 
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.util.Log
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
+import android.widget.Toast
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.automate.R
 import com.example.automate.data.repository.AuthRepository
@@ -19,14 +22,25 @@ import java.util.concurrent.TimeUnit
 
 class OtpFragment : AuthFragment(R.layout.fragment_otp) {
 
-    private val firebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val authRepository by lazy { AuthRepository(firebaseAuth) }
+    companion object {
+        private const val TAG = "AutoMateOTP"
+    }
+
+    private val firebaseAuth by lazy {
+        FirebaseAuth.getInstance()
+    }
+
+    private val authRepository by lazy {
+        AuthRepository(firebaseAuth)
+    }
 
     private var verificationId: String? = null
     private var resendToken: PhoneAuthProvider.ForceResendingToken? = null
 
     private var resendTimer: CountDownTimer? = null
+
     private var isVerifying = false
+    private var isRequestingCode = false
 
     private val phone: String
         get() = requireArguments().getString("phone").orEmpty()
@@ -37,46 +51,82 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
     private val isRegistration: Boolean
         get() = origin == "register"
 
-    private val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+    private val callbacks =
+        object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
 
-        override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-            // Firebase can automatically verify some phone numbers.
-            signInWithPhoneCredential(credential)
+            override fun onVerificationCompleted(
+                credential: PhoneAuthCredential
+            ) {
+                Log.d(TAG, "Phone verification completed automatically.")
+
+                isRequestingCode = false
+
+                if (!isAdded) return
+
+                signInWithPhoneCredential(credential)
+            }
+
+            override fun onVerificationFailed(
+                exception: FirebaseException
+            ) {
+                isRequestingCode = false
+                isVerifying = false
+
+                Log.e(
+                    TAG,
+                    "Phone verification failed: ${exception.message}",
+                    exception
+                )
+
+                if (!isAdded) return
+
+                setLoading(false)
+
+                showError(
+                    exception.localizedMessage
+                        ?: "Gagal mengirim OTP. Periksa koneksi dan nomor telepon."
+                )
+            }
+
+            override fun onCodeSent(
+                id: String,
+                token: PhoneAuthProvider.ForceResendingToken
+            ) {
+                Log.d(TAG, "OTP request accepted. Verification ID received.")
+
+                verificationId = id
+                resendToken = token
+
+                isRequestingCode = false
+
+                if (!isAdded) return
+
+                setLoading(false)
+                showError(null)
+                startResendTimer()
+
+                Toast.makeText(
+                    requireContext(),
+                    "Permintaan OTP berhasil. Periksa SMS Anda.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            override fun onCodeAutoRetrievalTimeOut(id: String) {
+                Log.d(TAG, "OTP auto-retrieval timed out.")
+
+                verificationId = id
+            }
         }
 
-        override fun onVerificationFailed(exception: FirebaseException) {
-            isVerifying = false
-            setLoading(false)
-
-            showError(
-                exception.localizedMessage
-                    ?: "Gagal mengirim kode verifikasi. Periksa nomor telepon Anda."
-            )
-        }
-
-        override fun onCodeSent(
-            id: String,
-            token: PhoneAuthProvider.ForceResendingToken
-        ) {
-            verificationId = id
-            resendToken = token
-
-            isVerifying = false
-            setLoading(false)
-
-            showError(null)
-            startResendTimer()
-
-            requireView()
-                .findViewById<TextView>(R.id.otp_error)
-                .contentDescription = "Kode verifikasi telah dikirim ke $phone"
-        }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?
+    ) {
         super.onViewCreated(view, savedInstanceState)
 
-        verificationId = savedInstanceState?.getString("verification_id")
+        verificationId =
+            savedInstanceState?.getString("verification_id")
 
         input(R.id.otp_code).apply {
             filters = arrayOf(
@@ -96,10 +146,14 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
         }
 
         view.findViewById<View>(R.id.otp_verify)
-            .setOnClickListener { verifyCode() }
+            .setOnClickListener {
+                verifyCode()
+            }
 
         view.findViewById<View>(R.id.otp_resend)
-            .setOnClickListener { resendCode() }
+            .setOnClickListener {
+                resendCode()
+            }
 
         view.findViewById<View>(R.id.otp_change)
             .setOnClickListener {
@@ -114,50 +168,76 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
     }
 
     private fun sendVerificationCode() {
+        requestVerificationCode()
+    }
+
+    private fun requestVerificationCode(
+        forceResendingToken: PhoneAuthProvider.ForceResendingToken? = null
+    ) {
+        if (isRequestingCode || isVerifying) return
+
         if (phone.isBlank()) {
             showError("Nomor telepon tidak ditemukan.")
             return
         }
 
-        setLoading(true)
-        showError(null)
-
-        val options = PhoneAuthOptions.newBuilder(firebaseAuth)
-            .setPhoneNumber(phone)
-            .setTimeout(60L, TimeUnit.SECONDS)
-            .setActivity(requireActivity())
-            .setCallbacks(callbacks)
-            .build()
-
-        PhoneAuthProvider.verifyPhoneNumber(options)
-    }
-
-    private fun resendCode() {
-        if (isVerifying) return
-
-        val token = resendToken
-
-        if (token == null) {
-            sendVerificationCode()
+        if (!phone.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
+            showError(
+                "Format nomor telepon tidak valid. Gunakan format internasional, contoh +628123456789."
+            )
+            Log.e(TAG, "Invalid phone number format: $phone")
             return
         }
 
+        isRequestingCode = true
+
         setLoading(true)
         showError(null)
 
-        val options = PhoneAuthOptions.newBuilder(firebaseAuth)
+        Log.d(TAG, "Requesting OTP for phone number: $phone")
+
+        val builder = PhoneAuthOptions.newBuilder(firebaseAuth)
             .setPhoneNumber(phone)
             .setTimeout(60L, TimeUnit.SECONDS)
             .setActivity(requireActivity())
             .setCallbacks(callbacks)
-            .setForceResendingToken(token)
-            .build()
 
-        PhoneAuthProvider.verifyPhoneNumber(options)
+        forceResendingToken?.let {
+            builder.setForceResendingToken(it)
+        }
+
+        try {
+            PhoneAuthProvider.verifyPhoneNumber(
+                builder.build()
+            )
+        } catch (exception: Exception) {
+            isRequestingCode = false
+
+            Log.e(
+                TAG,
+                "Failed to initiate OTP request.",
+                exception
+            )
+
+            setLoading(false)
+
+            showError(
+                exception.localizedMessage
+                    ?: "Tidak dapat memulai permintaan OTP."
+            )
+        }
+    }
+
+    private fun resendCode() {
+        if (isRequestingCode || isVerifying) return
+
+        val token = resendToken
+
+        requestVerificationCode(token)
     }
 
     private fun verifyCode() {
-        if (isVerifying) return
+        if (isVerifying || isRequestingCode) return
 
         val code = value(R.id.otp_code).trim()
 
@@ -173,7 +253,10 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
             return
         }
 
-        val credential = PhoneAuthProvider.getCredential(id, code)
+        val credential = PhoneAuthProvider.getCredential(
+            id,
+            code
+        )
 
         signInWithPhoneCredential(credential)
     }
@@ -184,6 +267,7 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
         if (isVerifying) return
 
         isVerifying = true
+
         setLoading(true)
         showError(null)
 
@@ -194,14 +278,24 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
 
                 if (!task.isSuccessful) {
                     isVerifying = false
+
+                    Log.e(
+                        TAG,
+                        "Firebase OTP sign-in failed.",
+                        task.exception
+                    )
+
                     setLoading(false)
 
                     showError(
                         task.exception?.localizedMessage
                             ?: "Kode OTP tidak valid."
                     )
+
                     return@addOnCompleteListener
                 }
+
+                Log.d(TAG, "Firebase phone authentication successful.")
 
                 authenticateWithBackend()
             }
@@ -211,7 +305,7 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 if (isRegistration) {
-                    val draft = androidx.lifecycle.ViewModelProvider(
+                    val draft = ViewModelProvider(
                         requireActivity()
                     )[RegisterDraft::class.java]
 
@@ -224,11 +318,17 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
 
                 val response = authRepository.loginWithFirebase()
 
-                // This method will be added when we implement JWT session handling.
                 host.onAuthenticated(response)
 
             } catch (exception: Exception) {
                 isVerifying = false
+
+                Log.e(
+                    TAG,
+                    "Backend authentication failed.",
+                    exception
+                )
+
                 setLoading(false)
 
                 showError(
@@ -242,22 +342,37 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
     private fun setLoading(loading: Boolean) {
         if (!isAdded) return
 
-        requireView().findViewById<MaterialButton>(R.id.otp_verify).apply {
-            isEnabled = !loading
-            text = if (loading) "Memverifikasi..." else "Verifikasi"
-        }
+        requireView()
+            .findViewById<MaterialButton>(R.id.otp_verify)
+            .apply {
+                isEnabled = !loading
+                text = if (loading) {
+                    "Memverifikasi..."
+                } else {
+                    "Verifikasi"
+                }
+            }
 
-        requireView().findViewById<MaterialButton>(R.id.otp_resend).isEnabled =
-            !loading && resendToken != null
+        requireView()
+            .findViewById<MaterialButton>(R.id.otp_resend)
+            .isEnabled = !loading &&
+                !isRequestingCode &&
+                resendToken != null
     }
 
     private fun showError(message: String?) {
         if (!isAdded) return
 
-        requireView().findViewById<TextView>(R.id.otp_error).apply {
-            text = message.orEmpty()
-            visibility = if (message == null) View.GONE else View.VISIBLE
-        }
+        requireView()
+            .findViewById<TextView>(R.id.otp_error)
+            .apply {
+                text = message.orEmpty()
+                visibility = if (message == null) {
+                    View.GONE
+                } else {
+                    View.VISIBLE
+                }
+            }
     }
 
     private fun startResendTimer() {
@@ -268,7 +383,10 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
 
         button.isEnabled = false
 
-        resendTimer = object : CountDownTimer(30_000L, 1_000L) {
+        resendTimer = object : CountDownTimer(
+            30_000L,
+            1_000L
+        ) {
 
             override fun onTick(millisUntilFinished: Long) {
                 if (!isAdded) return
@@ -282,13 +400,21 @@ class OtpFragment : AuthFragment(R.layout.fragment_otp) {
                 if (!isAdded) return
 
                 button.text = "Kirim Ulang Kode"
-                button.isEnabled = true
+
+                button.isEnabled =
+                    !isRequestingCode &&
+                    !isVerifying &&
+                    resendToken != null
             }
         }.start()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("verification_id", verificationId)
+        outState.putString(
+            "verification_id",
+            verificationId
+        )
+
         super.onSaveInstanceState(outState)
     }
 
