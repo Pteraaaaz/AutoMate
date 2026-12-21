@@ -32,28 +32,20 @@ class RegisterFragment : AuthFragment(R.layout.fragment_register) {
         input(R.id.register_password).doAfterTextChanged { updateStrength() }
         updateStrength()
         view.findViewById<View>(R.id.to_login).setOnClickListener { host.login() }
-        view.findViewById<View>(R.id.terms).setOnClickListener {
-            host.message("Dokumen belum tersedia", "Syarat & Ketentuan dan Kebijakan Privasi resmi belum disediakan pada proyek. Persetujuan di formulir ini hanya bagian dari simulasi lokal.")
-        }
         val consentText = "Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi AutoMate."
-        view.findViewById<TextView>(R.id.terms).text = SpannableString(consentText).apply {
-            listOf("Syarat & Ketentuan", "Kebijakan Privasi").forEach { label ->
-                val start = consentText.indexOf(label)
-                setSpan(ForegroundColorSpan(Color.parseColor("#B43800")), start, start + label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(UnderlineSpan(), start, start + label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
+
         view.findViewById<View>(R.id.register_submit).setOnClickListener {
             val name = check(R.id.register_name_box, value(R.id.register_name).trim().length >= 2, "Isi nama lengkap Anda (minimal 2 karakter).")
             val phone = check(R.id.register_phone_box, AuthValidation.phone(value(R.id.register_phone)) != null, "Masukkan nomor Indonesia yang valid, contoh 81234567890.")
             val email = check(R.id.register_email_box, AuthValidation.email(value(R.id.register_email)), "Masukkan alamat email yang valid.")
             val password = check(R.id.register_password_box, AuthValidation.password(value(R.id.register_password)), "Kata sandi minimal 8 karakter.")
-            val agreed = view.findViewById<MaterialCheckBox>(R.id.consent).isChecked
-            view.findViewById<TextView>(R.id.consent_error).apply {
-                visibility = if (agreed) View.GONE else View.VISIBLE
-                text = "Centang persetujuan untuk melanjutkan."
+            if (name && phone && email && password) {
+                host.message(
+                    "Registrasi Berhasil",
+                    "Akun Customer berhasil didaftarkan."
+                )
+                host.login()
             }
-            if (name && phone && email && password && agreed) otp(AuthValidation.phone(value(R.id.register_phone))!!, "register")
         }
     }
     private fun renderGarage() {

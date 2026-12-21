@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp"
+    android:background="@color/white">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Selamat Datang!"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:textColor="@color/am_text"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Silakan pilih jenis akun untuk melanjutkan."
+        android:textSize="14sp"
+        android:textColor="@color/am_text"
+        android:gravity="center"
+        android:layout_marginBottom="32dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCustomer"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:text="Customer"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="@color/am_orange_dark"
+        android:textColor="@color/white" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnMitra"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:text="Mitra"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="@color/am_orange_dark"
+        android:textColor="@color/white" />
+
+</LinearLayout>

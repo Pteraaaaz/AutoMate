@@ -16,7 +16,7 @@ object ReservationRepository {
                 CostItem("Oli mesin & filter oli", 520000, "Suku cadang"),
                 CostItem("Paket tune up", 280000)
             ),
-            R.drawable.am_photo_bosch, progress = 65, conversationId = 1
+            R.drawable.am_photo_bosch, progress = 65, conversationId = 1, partnerId = "workshop_bosch"
         ),
         Reservation(
             2, "MasterTune BSD", "Tune Up Injeksi & Spooring 3D",
@@ -26,7 +26,7 @@ object ReservationRepository {
                 CostItem("Tune up injeksi", 400000),
                 CostItem("Spooring 3D", 250000)
             ),
-            R.drawable.am_photo_mastertune, conversationId = 2
+            R.drawable.am_photo_mastertune, conversationId = 2, partnerId = "workshop_mastertune"
         ),
         Reservation(
             3, "AutoCare Tangerang", "Ganti Oli",
@@ -57,7 +57,8 @@ object ReservationRepository {
             listOf(
                 CostItem("Aki baru", 875000, "Suku cadang"),
                 CostItem("Jasa pasang", 75000)
-            )
+            ),
+            partnerId = "towing_garasi"
         ),
         completed(
             7, "MasterTune BSD", "Ganti Oli & Filter", 8, 5,
@@ -65,25 +66,34 @@ object ReservationRepository {
                 CostItem("Oli mesin", 350000, "Suku cadang"),
                 CostItem("Filter oli", 60000, "Suku cadang"),
                 CostItem("Jasa ganti oli", 70000)
-            )
+            ),
+            partnerId = "workshop_mastertune"
         ),
         completed(
             8, "Bosch Car Service Simatupang", "Servis AC", 6, 14,
             listOf(
                 CostItem("Jasa servis AC", 350000),
                 CostItem("Isi ulang freon", 200000)
-            )
+            ),
+            partnerId = "workshop_bosch"
         )
     )
 
     private fun completed(
-        id: Int, workshop: String, service: String,
-        month: Int, day: Int, costItems: List<CostItem>
+        id: Int,
+        workshop: String,
+        service: String,
+        month: Int,
+        day: Int,
+        costItems: List<CostItem>,
+        partnerId: String? = null
     ) = Reservation(
         id, workshop, service, "Honda HR-V", "B 1824 SM",
         ReservationStatus.COMPLETED,
-        LocalDateTime.of(2026, month, day, 10, 0), costItems,
-        R.drawable.am_photo_garasi
+        LocalDateTime.of(2026, month, day, 10, 0),
+        costItems,
+        R.drawable.am_photo_garasi,
+        partnerId = partnerId
     )
 
     fun byConversation(id: Int): Reservation? = reservations.find { it.conversationId == id }
@@ -97,6 +107,45 @@ object ReservationRepository {
         } else {
             result.sortedBy { it.appointmentAt }
         }
+    }
+
+    fun byTabForPartner(
+        partnerId: String,
+        tab: ReservationTab
+    ): List<Reservation> {
+
+        val result = reservations.filter {
+            it.partnerId == partnerId &&
+                    it.status in tab.statuses
+        }
+
+        return if (tab == ReservationTab.COMPLETED) {
+            result.sortedByDescending { it.appointmentAt }
+        } else {
+            result.sortedBy { it.appointmentAt }
+        }
+    }
+
+    fun updateStatus(
+        reservationId: Int,
+        newStatus: ReservationStatus
+    ): Boolean {
+        val index = reservations.indexOfFirst {
+            it.id == reservationId
+        }
+
+        if (index == -1) return false
+
+        reservations[index] = reservations[index].copy(
+            status = newStatus,
+            progress = when (newStatus) {
+                ReservationStatus.IN_PROGRESS -> 0
+                ReservationStatus.COMPLETED -> 100
+                else -> reservations[index].progress
+            }
+        )
+
+        return true
     }
 
     fun add(reservation: Reservation) {

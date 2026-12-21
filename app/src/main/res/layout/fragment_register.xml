@@ -53,12 +53,6 @@
         android:text="Nomor WhatsApp / Ponsel  *"
         android:textSize="12sp"
         android:textColor="@color/auth_ink" />
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Verifikasi OTP Instan"
-        android:textSize="10sp"
-        android:textColor="@color/auth_rust" />
     </LinearLayout>
     <LinearLayout
       android:layout_width="match_parent"
@@ -269,12 +263,13 @@
       android:foreground="?attr/selectableItemBackground"
       android:contentDescription="Buka atau tutup Garasi Digital opsional">
       <ImageView
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:src="@drawable/auth_ic_car"
-        android:importantForAccessibility="no"
-        android:background="@drawable/auth_car_tile"
-        android:padding="10dp" />
+          android:layout_width="40dp"
+          android:layout_height="40dp"
+          android:src="@drawable/ic_car"
+          app:tint="#414650"
+          android:importantForAccessibility="no"
+          android:background="@drawable/auth_car_tile"
+          android:padding="10dp" />
       <LinearLayout
         android:layout_width="0dp"
         android:layout_weight="1"
@@ -365,38 +360,6 @@
           android:saveEnabled="true" />
       </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:gravity="center_vertical"
-      android:layout_marginTop="20dp"
-      android:layout_marginBottom="16dp">
-      <com.google.android.material.checkbox.MaterialCheckBox
-        android:id="@+id/consent"
-        android:layout_width="40dp"
-        android:layout_height="48dp"
-        android:contentDescription="Saya menyetujui Syarat dan Ketentuan serta Kebijakan Privasi" />
-      <TextView
-        android:layout_width="0dp"
-        android:layout_weight="1"
-        android:layout_height="wrap_content"
-        android:text="Saya menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi AutoMate."
-        android:textSize="11sp"
-        android:textColor="@color/auth_ink"
-        android:id="@+id/terms"
-        android:lineSpacingExtra="2dp"
-        android:clickable="true"
-        android:focusable="true" />
-    </LinearLayout>
-    <TextView
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text=""
-      android:textSize="11sp"
-      android:textColor="@color/auth_ink"
-      android:id="@+id/consent_error"
-      android:visibility="gone"
-      android:accessibilityLiveRegion="polite" />
     <com.google.android.material.button.MaterialButton
       android:id="@+id/register_submit"
       android:layout_width="match_parent"

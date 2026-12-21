@@ -19,10 +19,4 @@ class AuthValidationTest {
         assertEquals(4, AuthValidation.strength("MobilAman123!"))
         assertFalse(AuthValidation.mask("+6281234567890").contains("8123456"))
     }
-    @Test fun otpReportsIncompleteWrongExpiredAndValidCodes() {
-        assertTrue(DemoOtp.error("123", 5000, 1000)!!.contains("lengkap"))
-        assertTrue(DemoOtp.error("111111", 5000, 1000)!!.contains("salah"))
-        assertTrue(DemoOtp.error("123456", 5000, 5000)!!.contains("kedaluwarsa"))
-        assertNull(DemoOtp.error("123456", 5000, 4999))
-    }
 }

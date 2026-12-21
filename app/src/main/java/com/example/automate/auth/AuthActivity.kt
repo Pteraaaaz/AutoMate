@@ -12,6 +12,8 @@ import androidx.fragment.app.FragmentManager
 import com.example.automate.home.MainActivity
 import com.example.automate.R
 import com.example.automate.core.SessionManager
+import com.example.automate.core.UserRole
+import com.example.automate.mitra.MitraMainActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** A separate host keeps authentication outside the main bottom navigation. */
@@ -24,8 +26,7 @@ class AuthActivity : AppCompatActivity() {
         val sessionManager = SessionManager(this)
 
         if (sessionManager.isLoggedIn()) {
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
+            openDashboard(sessionManager.getUserRole())
             return
         }
 
@@ -39,7 +40,6 @@ class AuthActivity : AppCompatActivity() {
                 title.text = when (f) {
                     is LoginFragment -> "Login"
                     is RegisterFragment -> "Register"
-                    is OtpFragment -> "Verifikasi OTP"
                     else -> "AutoMate"
                 }
             }
@@ -52,7 +52,20 @@ class AuthActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.auth_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction().replace(R.id.auth_container, WelcomeFragment()).commit()
+            val openLogin = intent.getBooleanExtra(
+                "open_customer_login",
+                false
+            )
+
+            val fragment = if (openLogin) {
+                LoginFragment()
+            } else {
+                WelcomeFragment()
+            }
+
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.auth_container, fragment)
+                .commit()
         }
     }
 
@@ -84,19 +97,34 @@ class AuthActivity : AppCompatActivity() {
             .setPositiveButton("Mengerti", null).show()
     }
 
-    fun completeDemo(origin: String) {
-        MaterialAlertDialogBuilder(this).setTitle("Simulasi $origin selesai")
-            .setMessage("Validasi lokal berhasil. Akun dan sesi autentikasi nyata belum dibuat. Anda dapat melanjutkan ke pratinjau beranda.")
+    fun completeDemo(
+        origin: String,
+        role: UserRole = UserRole.CUSTOMER
+    ) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Simulasi $origin selesai")
+            .setMessage(
+                "Validasi lokal berhasil. Akun dan sesi autentikasi nyata belum dibuat. " +
+                        "Anda dapat melanjutkan ke pratinjau beranda."
+            )
             .setNegativeButton("Tetap di sini", null)
             .setPositiveButton("Buka Beranda Demo") { _, _ ->
 
-                // Simpan status login
-                SessionManager(this).saveLogin()
+                SessionManager(this).saveLogin(role)
 
-                // Buka halaman utama
-                startActivity(Intent(this, MainActivity::class.java))
-                finish()
+                openDashboard(role)
+            }
+            .show()
+    }
 
-            }.show()
+    private fun openDashboard(role: UserRole) {
+        val destination = when (role) {
+            UserRole.CUSTOMER -> MainActivity::class.java
+            UserRole.WORKSHOP,
+            UserRole.TOWING -> MitraMainActivity::class.java
+        }
+
+        startActivity(Intent(this, destination))
+        finish()
     }
 }

@@ -9,9 +9,14 @@ class SessionManager(context: Context) {
         Context.MODE_PRIVATE
     )
 
-    fun saveLogin() {
+    fun saveLogin(
+        role: UserRole = UserRole.CUSTOMER,
+        partnerId: String? = null
+    ) {
         preferences.edit()
             .putBoolean("is_logged_in", true)
+            .putString("user_role", role.name)
+            .putString("partner_id", partnerId)
             .apply()
     }
 
@@ -19,9 +24,24 @@ class SessionManager(context: Context) {
         return preferences.getBoolean("is_logged_in", false)
     }
 
+    fun getUserRole(): UserRole {
+        val savedRole = preferences.getString(
+            "user_role",
+            UserRole.CUSTOMER.name
+        )
+
+        return runCatching {
+            UserRole.valueOf(savedRole ?: UserRole.CUSTOMER.name)
+        }.getOrDefault(UserRole.CUSTOMER)
+    }
+
     fun logout() {
         preferences.edit()
             .clear()
             .apply()
+    }
+
+    fun getPartnerId(): String? {
+        return preferences.getString("partner_id", null)
     }
 }

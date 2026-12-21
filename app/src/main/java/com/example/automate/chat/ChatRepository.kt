@@ -13,10 +13,17 @@ object ChatRepository {
 
     private var conversations = listOf(
         Conversation(
-            LIVE_CONVERSATION_ID, "Asep Supriyadi", "Bosch Car Service Simatupang",
+            LIVE_CONVERSATION_ID,
+            "Asep Supriyadi",
+            "Bosch Car Service Simatupang",
             "Untuk rem belakang masih tebal 70% Pak, tidak perlu ganti dulu.",
-            "10:19", unread = 1, avatarRes = R.drawable.am_photo_asep,
-            isActiveService = true, isPartner = true, isLive = true
+            "10:19",
+            unread = 1,
+            avatarRes = R.drawable.am_photo_asep,
+            isActiveService = true,
+            isPartner = true,
+            isLive = true,
+            partnerId = "workshop_bosch"
         ),
         Conversation(
             2, "MasterTune BSD", "Servis Berkala • Besok, 09:30 WIB",
@@ -24,21 +31,24 @@ object ChatRepository {
             "08:45", unread = 1, badge = "MITRA RESMI",
             tag = "Booking #MT-8842", detail = "Suzuki Baleno (B 2991 KDA)",
             avatarRes = R.drawable.am_photo_mastertune,
-            isActiveService = true, isPartner = true
+            isActiveService = true, isPartner = true,
+            partnerId = "workshop_mastertune"
         ),
         Conversation(
             3, "Garasi Otomotif 24 Jam", "Siaga Lapangan & Derek Cepat",
             "Terima kasih telah berkonsultasi mengenai aki tekor minggu lalu. Jangan ragu hubungi kami.",
             "Kemarin", tag = "Siaga 24 Jam", detail = "Tersedia Derek Tol Jagorawi & JORR",
             style = ConversationStyle.TOWING,
-            avatarRes = R.drawable.am_photo_garasi, isPartner = true
+            avatarRes = R.drawable.am_photo_garasi, isPartner = true,
+            partnerId = "towing_garasi"
         ),
         Conversation(
             4, "Nawilis Quick Cilandak", "Tanya Estimasi Ban & Spooring",
             "Paket ban Michelin Primacy 4 R17 sedang promo diskon 15% gratis spooring.",
             "2 hr lalu", tag = "Voucher Ban 15%", detail = "Estimasi: Rp 4.250.000",
             style = ConversationStyle.TIRE,
-            avatarRes = R.drawable.am_photo_nawilis, isPartner = true
+            avatarRes = R.drawable.am_photo_nawilis, isPartner = true,
+            partnerId = "workshop_nawilis"
         ),
         Conversation(
             5, "AutoMate Care Support", "Layanan Bantuan Resmi 24/7",
@@ -361,6 +371,48 @@ object ChatRepository {
         )
 
         return newId
+    }
+
+    fun listForPartner(
+        partnerId: String,
+        filter: ConversationFilter,
+        query: String
+    ): List<Conversation> {
+        return conversations.filter {
+            it.partnerId == partnerId &&
+                    !it.isLive &&
+                    matches(it, filter) &&
+                    matchesQuery(it, query)
+        }
+    }
+
+    fun liveConversationForPartner(partnerId: String): Conversation? {
+        return conversations.find {
+            it.partnerId == partnerId && it.isLive
+        }
+    }
+
+    fun countForPartner(
+        partnerId: String,
+        filter: ConversationFilter
+    ): Int {
+        return conversations.count {
+            it.partnerId == partnerId &&
+                    (filter == ConversationFilter.ALL || matches(it, filter)) &&
+                    (filter == ConversationFilter.ALL || !it.isLive)
+        }
+    }
+
+    fun totalUnreadForPartner(partnerId: String): Int {
+        return conversations
+            .filter { it.partnerId == partnerId }
+            .sumOf { it.unread }
+    }
+
+    fun markAllReadForPartner(partnerId: String) {
+        conversations
+            .filter { it.partnerId == partnerId }
+            .forEach { it.unread = 0 }
     }
 
 }

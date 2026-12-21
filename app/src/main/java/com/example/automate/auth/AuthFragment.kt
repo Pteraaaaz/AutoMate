@@ -26,7 +26,4 @@ abstract class AuthFragment(layout: Int) : Fragment(layout) {
             }
         }
     }
-    protected fun otp(phone: String, origin: String) = host.open(OtpFragment().apply {
-        arguments = Bundle().apply { putString("phone", phone); putString("origin", origin) }
-    })
 }

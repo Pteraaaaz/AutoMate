@@ -25,6 +25,8 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     private var query = ""
     private lateinit var adapter: ConversationAdapter
 
+    private val mitraPartnerId: String?
+        get() = arguments?.getString(ARG_PARTNER_ID)
     private val chips = mapOf(
         ConversationFilter.ALL to (R.id.chipAll to "Semua"),
         ConversationFilter.ACTIVE_SERVICE to (R.id.chipActive to "Servis Aktif"),
@@ -77,16 +79,34 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         }
 
         view.findViewById<View>(R.id.liveCard).setOnClickListener {
-            openChat(ChatRepository.LIVE_CONVERSATION_ID)
+            val live = mitraPartnerId?.let {
+                ChatRepository.liveConversationForPartner(it)
+            } ?: if (mitraPartnerId == null) {
+                ChatRepository.liveConversation()
+            } else {
+                null
+            }
+
+            live?.let { openChat(it.id) }
         }
 
         view.findViewById<TextView>(R.id.btnMarkAllRead).setOnClickListener {
-            ChatRepository.markAllRead()
+            mitraPartnerId?.let {
+                ChatRepository.markAllReadForPartner(it)
+            } ?: ChatRepository.markAllRead()
             render()
         }
 
         view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener {
-            openChat(ChatRepository.LIVE_CONVERSATION_ID)
+            val live = mitraPartnerId?.let {
+                ChatRepository.liveConversationForPartner(it)
+            } ?: if (mitraPartnerId == null) {
+                ChatRepository.liveConversation()
+            } else {
+                null
+            }
+
+            live?.let { openChat(it.id) }
         }
     }
 
@@ -108,23 +128,6 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
     private fun openChat(conversationId: Int) {
         startActivity(ChatActivity.newIntent(requireContext(), conversationId))
-    }
-
-    private fun showFilterSheet() {
-        val sheet = AmSheet(
-            requireContext(), R.drawable.am_ic_header_filter,
-            "Filter Pesan", "Pilih percakapan yang ditampilkan"
-        )
-        chips.forEach { (filter, chip) ->
-            sheet.row(
-                chip.second,
-                value = if (filter == selectedFilter) "Γ£ô" else null
-            ) {
-                selectedFilter = filter
-                render()
-            }
-        }
-        sheet.show()
     }
 
     private fun showMessage(message: String) {
@@ -153,7 +156,14 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
             // Sesuai desain: hanya tiga filter yang punya angka
             val count = chipView.findViewById<TextView>(R.id.txtChipCount)
-            count.text = ChatRepository.count(filter).toString()
+
+            val countValue = if (mitraPartnerId != null) {
+                ChatRepository.countForPartner(mitraPartnerId!!, filter)
+            } else {
+                ChatRepository.count(filter)
+            }
+
+            count.text = countValue.toString()
             count.visibility = if (filter in FILTERS_WITH_COUNT) View.VISIBLE else View.GONE
 
             chipView.findViewById<View>(R.id.dotChip).visibility =
@@ -162,7 +172,13 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
         (activity as? MainActivity)?.updateMessageBadge()
 
-        val live = ChatRepository.liveConversation()
+        val live = mitraPartnerId?.let {
+            ChatRepository.liveConversationForPartner(it)
+        } ?: if (arguments?.containsKey(ARG_PARTNER_ID) == false) {
+            ChatRepository.liveConversation()
+        } else {
+            null
+        }
         val showLive = live != null &&
             ChatRepository.matches(live, selectedFilter) &&
             ChatRepository.matchesQuery(live, query)
@@ -185,7 +201,13 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             unread.visibility = if (live.unread > 0) View.VISIBLE else View.GONE
         }
 
-        val items = ChatRepository.list(selectedFilter, query)
+        val items = mitraPartnerId?.let {
+            ChatRepository.listForPartner(it, selectedFilter, query)
+        } ?: if (arguments?.containsKey(ARG_PARTNER_ID) == false) {
+            ChatRepository.list(selectedFilter, query)
+        } else {
+            emptyList()
+        }
         adapter.submit(items)
 
         view.findViewById<View>(R.id.txtConversationEmpty).visibility =
@@ -198,5 +220,15 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             ConversationFilter.ACTIVE_SERVICE,
             ConversationFilter.UNREAD
         )
+
+        private const val ARG_PARTNER_ID = "partner_id"
+
+        fun newMitraInstance(partnerId: String): PesanFragment {
+            return PesanFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_PARTNER_ID, partnerId)
+                }
+            }
+        }
     }
 }

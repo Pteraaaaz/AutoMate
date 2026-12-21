@@ -50,6 +50,41 @@ object AmSheets {
             .show()
     }
 
+    fun reservationDetail(context: Context, reservation: Reservation) {
+        val sheet = AmSheet(
+            context,
+            R.drawable.am_ic_cost,
+            "Detail Reservasi",
+            "${reservation.customerName} • ${reservation.plateNumber}"
+        )
+
+        sheet.row("Customer", reservation.customerName)
+            .row("Kendaraan", reservation.carName)
+            .row("Nomor Polisi", reservation.plateNumber)
+            .row("Layanan", reservation.serviceName)
+            .row(
+                "Tanggal Reservasi",
+                reservation.appointmentAt.format(
+                    java.time.format.DateTimeFormatter.ofPattern(
+                        "dd MMMM yyyy, HH:mm",
+                        Locale.forLanguageTag("id-ID")
+                    )
+                )
+            )
+
+        reservation.notes?.takeIf { it.isNotBlank() }?.let {
+            sheet.row("Catatan Customer", it)
+        }
+
+        reservation.costItems.forEach {
+            sheet.row(it.name, it.note, rupiah(it.price))
+        }
+
+        sheet.total("Total Estimasi", rupiah(reservation.totalPrice))
+            .primary("Mengerti")
+            .show()
+    }
+
     fun call(context: Context, name: String, role: String) {
         AmSheet(context, R.drawable.am_ic_call, "Hubungi $name", role)
             .row("Panggilan suara", "Lewat aplikasi AutoMate", icon = R.drawable.am_ic_call)
@@ -63,7 +98,7 @@ object AmSheets {
     fun towing(context: Context) {
         AmSheet(context, R.drawable.am_ic_tow, "Derek Darurat 24 Jam", "Periksa data sebelum meminta")
             .row("Lokasi jemput", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
-            .row("Kendaraan", "Honda HR-V ΓÇó B 1824 SM", icon = R.drawable.am_ic_car)
+            .row("Kendaraan", "Honda HR-V ΓÇó B 1824 SM", icon = R.drawable.ic_car)
             .row("Perkiraan tiba", "20ΓÇô30 menit", icon = R.drawable.am_ic_progress)
             .primary("Minta Derek") { towingSent(context) }
             .secondary("Batal")
@@ -87,24 +122,6 @@ object AmSheets {
             .row(
                 "Progres pengerjaan", reservation.serviceName,
                 "${reservation.progress}%", R.drawable.am_ic_progress
-            )
-            .primary("Tutup")
-            .show()
-    }
-
-    fun notifications(context: Context) {
-        AmSheet(context, R.drawable.am_ic_bell, "Notifikasi", "Aktivitas terbaru")
-            .row(
-                "Estimasi tambahan", "Bosch Car Service menunggu persetujuan Anda",
-                icon = R.drawable.am_ic_estimate
-            )
-            .row(
-                "Pengingat jadwal", "MasterTune BSD, besok 09:30 WIB",
-                icon = R.drawable.am_ic_calendar
-            )
-            .row(
-                "Voucher aktif", "Diskon servis mudik 25%",
-                icon = R.drawable.am_ic_voucher
             )
             .primary("Tutup")
             .show()
