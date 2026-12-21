@@ -289,15 +289,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val promotions = listOf(
             Promotion(
                 R.drawable.promo_1,
-                PromotionDestination.SCHEDULE
-            ),
-            Promotion(
-                R.drawable.promo_2,
                 PromotionDestination.WORKSHOP
             ),
             Promotion(
+                R.drawable.f4fefc74-85d9-4fa6-8415-ee416f1898a4,
+                PromotionDestination.TOWING
+            ),
+            Promotion(
                 R.drawable.promo_3,
-                PromotionDestination.SCHEDULE
+                null
             )
         )
 
@@ -315,8 +315,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             when (destination) {
 
-                PromotionDestination.SCHEDULE -> {
-                    // Navigasi ke halaman jadwal
+                PromotionDestination.TOWING -> {
+                    parentFragmentManager.beginTransaction()
+                        .replace(R.id.fragmentContainer, TowingFragment())
+                        .commit()
+
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(
+                            R.id.bottomNavigation
+                        )
+                        .selectedItemId = R.id.nav_workshop
                 }
 
                 PromotionDestination.WORKSHOP -> {
