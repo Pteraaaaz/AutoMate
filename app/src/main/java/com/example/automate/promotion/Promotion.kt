@@ -7,5 +7,6 @@ data class Promotion(
 
 enum class PromotionDestination {
     SCHEDULE,
-    WORKSHOP
+    WORKSHOP,
+    TOWING
 }
