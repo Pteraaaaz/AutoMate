@@ -173,6 +173,15 @@ class AuthActivity : AppCompatActivity() {
         )
     }
 
+    // Login berhasil di backend: simpan token lalu buka beranda Customer
+    fun onAuthenticated(response: AuthResponse) {
+        SessionManager(this).saveLogin(
+            role = UserRole.CUSTOMER,
+            accessToken = response.access_token
+        )
+        openDashboard(UserRole.CUSTOMER)
+    }
+
     private fun openDashboard(role: UserRole) {
         val destination = when (role) {
             UserRole.CUSTOMER -> MainActivity::class.java

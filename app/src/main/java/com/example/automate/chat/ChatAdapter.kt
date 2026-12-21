@@ -10,7 +10,9 @@ import com.example.automate.R
 
 class ChatAdapter(
     private val messages: List<ChatMessage>,
-    private val onEstimateAnswer: (ChatMessage.Estimate, Boolean) -> Unit
+    private val onEstimateAnswer: (ChatMessage.Estimate, Boolean) -> Unit,
+    // Hanya Customer yang boleh menyetujui / menunda estimasi
+    private val canAnswerEstimate: Boolean = true
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     class MessageViewHolder(view: View) : RecyclerView.ViewHolder(view)
@@ -76,7 +78,7 @@ class ChatAdapter(
         )
 
         view.findViewById<View>(R.id.estimateActions).visibility =
-            if (estimate.status == EstimateStatus.WAITING) View.VISIBLE else View.GONE
+            if (estimate.status == EstimateStatus.WAITING && canAnswerEstimate) View.VISIBLE else View.GONE
 
         view.findViewById<View>(R.id.btnReject).setOnClickListener {
             onEstimateAnswer(estimate, false)

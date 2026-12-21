@@ -1,18 +1,26 @@
 package com.example.automate.data.api
 
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import com.example.automate.auth.AuthActivity
 import com.example.automate.core.SessionManager
 import okhttp3.Interceptor
 import okhttp3.Response
 
 class AuthInterceptor(
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val appContext: Context
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
         // Authentication endpoints do not require the backend JWT.
-        if (originalRequest.url.encodedPath.startsWith("/auth/")) {
+        val path = originalRequest.url.encodedPath
+        if (path.startsWith("/auth/") || path == "/mitra/login") {
             return chain.proceed(originalRequest)
         }
 
@@ -23,6 +31,19 @@ class AuthInterceptor(
             .header("Authorization", "Bearer $token")
             .build()
 
-        return chain.proceed(authenticatedRequest)
+        val response = chain.proceed(authenticatedRequest)
+
+        // Token kedaluwarsa atau tidak valid: keluarkan akun dan arahkan ke halaman login
+        if (response.code == 401 && sessionManager.isLoggedIn()) {
+            sessionManager.logout()
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(appContext, "Sesi berakhir, silakan login lagi.", Toast.LENGTH_LONG).show()
+                appContext.startActivity(
+                    Intent(appContext, AuthActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
+            }
+        }
+        return response
     }
 }

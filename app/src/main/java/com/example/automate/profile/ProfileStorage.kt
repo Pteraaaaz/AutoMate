@@ -43,6 +43,19 @@ object ProfileStorage {
             .apply()
     }
 
+    // Nama dari akun yang login; null jika belum pernah dimuat dari server
+    fun getNameOrNull(context: Context): String? =
+        preferences(context).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
+
+    // Dipanggil saat logout supaya nama akun lama tidak tampil di akun berikutnya
+    fun clearProfile(context: Context) {
+        preferences(context).edit()
+            .remove(KEY_NAME)
+            .remove(KEY_EMAIL)
+            .remove(KEY_PHONE)
+            .apply()
+    }
+
     fun getName(context: Context): String {
         return preferences(context)
             .getString(KEY_NAME, "Nama Pengguna") ?: "Nama Pengguna"

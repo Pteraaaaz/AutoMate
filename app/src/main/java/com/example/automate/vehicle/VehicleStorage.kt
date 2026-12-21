@@ -165,6 +165,14 @@ object VehicleStorage {
             .apply()
     }
 
+    // Mengganti seluruh daftar dengan data dari server; kendaraan aktif dipertahankan bila masih ada
+    fun replaceAll(context: Context, vehicles: List<Vehicle>, activeId: String?) {
+        saveVehicles(context, vehicles)
+        val keep = activeId ?: getActiveVehicleId(context)
+        setActiveVehicle(
+            context,
+            vehicles.firstOrNull { it.id == keep }?.id ?: vehicles.firstOrNull()?.id
+        )
     private fun generateLocalId(vehicles: List<Vehicle>): Int {
         val smallestNegativeId = vehicles
             .map { it.id }
@@ -244,29 +252,14 @@ object VehicleStorage {
         }
     }
 
+    // Akun baru dimulai tanpa kendaraan. Dulu ada kendaraan contoh (Honda HR-V, B 1824 SM)
+    // yang sama untuk semua akun, sehingga bentrok dengan plat yang sudah ada di server.
     fun initialize(context: Context) {
-        val preferences = prefs(context)
+        // Sengaja kosong; dipertahankan supaya pemanggil lama tetap jalan
+    }
 
-        if (!preferences.getBoolean(KEY_INITIALIZED, false)) {
-            if (getVehicles(context).isEmpty()) {
-                addVehicle(
-                    context,
-                    Vehicle(
-                        id = 0,
-                        brand = "Honda",
-                        model = "HR-V",
-                        year = 2022,
-                        plateNumber = "B 1824 SM",
-                        color = "Putih Mutiara",
-                        transmission = "AUTOMATIC",
-                        fuelType = "GAS"
-                    )
-                )
-            }
-
-            preferences.edit()
-                .putBoolean(KEY_INITIALIZED, true)
-                .apply()
-        }
+    // Dipanggil saat logout supaya kendaraan akun lama tidak muncul di akun berikutnya
+    fun clearAll(context: Context) {
+        prefs(context).edit().clear().apply()
     }
 }

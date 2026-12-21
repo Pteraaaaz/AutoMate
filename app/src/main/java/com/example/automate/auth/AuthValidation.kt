@@ -16,6 +16,17 @@ object AuthValidation {
 
     fun email(value: String) = value.trim().matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"))
     fun password(value: String) = value.length >= 8
+
+    /**
+     * Pesan kesalahan kata sandi, atau null jika sudah benar. Dicek sebelum request dikirim.
+     * Aturan: tidak boleh kosong, minimal 8 karakter, dan cocok dengan konfirmasi (jika ada).
+     */
+    fun passwordError(value: String, confirm: String? = null): String? = when {
+        value.isEmpty() -> "Kata sandi tidak boleh kosong."
+        value.length < 8 -> "Kata sandi minimal 8 karakter."
+        confirm != null && confirm != value -> "Konfirmasi kata sandi tidak cocok."
+        else -> null
+    }
     fun strength(value: String): Int {
         if (value.isEmpty()) return 0
         if (value.length < 8) return 1

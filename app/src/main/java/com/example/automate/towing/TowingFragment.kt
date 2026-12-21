@@ -1,5 +1,7 @@
 package com.example.automate.fragments
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -71,17 +73,13 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
 
         towingAdapter = TowingAdapter(
             onCall = { towing ->
-                val conversationId =
-                    ChatRepository.createTowingConversation(towing)
-
-                val intent = ChatActivity.newIntent(
+                ChatLauncher.open(
                     requireContext(),
-                    conversationId
-                ).apply {
-                    putExtra("show_towing_form", true)
-                }
-
-                startActivity(intent)
+                    viewLifecycleOwner.lifecycleScope,
+                    towing.name,
+                    kind = "TOWING",
+                    showTowingForm = true
+                )
             },
 
             onDetail = { towing ->

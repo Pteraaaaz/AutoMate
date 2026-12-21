@@ -11,13 +11,13 @@ import android.widget.AutoCompleteTextView
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.example.automate.R
 import com.example.automate.vehicle.Vehicle
 import com.example.automate.vehicle.VehicleStorage
 import com.example.automate.home.MainActivity
-import com.example.automate.reservation.Reservation
 import com.example.automate.reservation.ReservationRepository
-import com.example.automate.reservation.ReservationStatus
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import java.text.SimpleDateFormat
@@ -46,6 +46,12 @@ class BookingActivity : AppCompatActivity() {
         initializeViews()
         setupWorkshop()
         setupVehicleDropdown()
+        // Samakan dengan kendaraan di server, lalu isi ulang pilihan
+        lifecycleScope.launch {
+            if (com.example.automate.vehicle.VehicleSync.pull(this@BookingActivity)) {
+                setupVehicleDropdown()
+            }
+        }
         setupServiceDropdown()
         setupDatePicker()
         setupTimePicker()
@@ -241,30 +247,33 @@ class BookingActivity : AppCompatActivity() {
 
             Log.d("BOOKING_DEBUG", "Tanggal dan waktu berhasil diproses")
 
-            // Membuat reservasi
-            val reservation = Reservation(
-                id = ReservationRepository.getNextId(),
-                workshopName = edtWorkshop.text.toString(),
-                serviceName = service,
-                carName = "${vehicle.brand} ${vehicle.model}",
-                plateNumber = vehicle.plateNumber,
-                status = ReservationStatus.PENDING,
-                appointmentAt = appointmentAt,
-                costItems = emptyList(),
-                imageRes = intent.getIntExtra(
-                    "workshop_image",
-                    R.drawable.am_photo_bosch
-                ),
-                notes = notes
-            )
+            // Kirim reservasi ke server
+            val button = findViewById<MaterialButton>(R.id.btnConfirmBooking)
+            button.isEnabled = false
 
-            Log.d("BOOKING_DEBUG", "Objek reservation berhasil dibuat")
+            lifecycleScope.launch {
+                val error = ReservationRepository.create(
+                    workshopName = edtWorkshop.text.toString(),
+                    serviceLabel = service,
+                    brand = vehicle.brand,
+                    model = vehicle.model,
+                    year = vehicle.year,
+                    plateNumber = vehicle.plateNumber,
+                    appointmentAt = appointmentAt,
+                    notes = notes
+                )
+                button.isEnabled = true
 
-            ReservationRepository.add(reservation)
-
-            Log.d("BOOKING_DEBUG", "Reservasi berhasil disimpan")
-
-            showBookingSuccess()
+                if (error == null) {
+                    showBookingSuccess()
+                } else {
+                    AlertDialog.Builder(this@BookingActivity)
+                        .setTitle("Reservasi Gagal")
+                        .setMessage(error)
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            }
 
         } catch (e: Exception) {
             Log.e("BOOKING_DEBUG", "Booking gagal", e)

@@ -9,10 +9,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.R
 import com.example.automate.adapters.VehicleAdapter
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 
@@ -53,6 +56,22 @@ class VehicleActivity : AppCompatActivity() {
         }
 
         sortVehiclesByActive()
+
+        // Tarik ke bawah untuk memuat ulang dari server
+        findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.am_orange)
+            setOnRefreshListener {
+                lifecycleScope.launch {
+                    if (VehicleSync.pull(this@VehicleActivity)) sortVehiclesByActive()
+                    isRefreshing = false
+                }
+            }
+        }
+
+        // Samakan dengan data di server
+        lifecycleScope.launch {
+            if (VehicleSync.pull(this@VehicleActivity)) sortVehiclesByActive()
+        }
     }
 
     private fun refreshVehicles() {
@@ -195,21 +214,32 @@ class VehicleActivity : AppCompatActivity() {
                     fuelType = fuelType
                 )
 
-                if (isEdit) {
-                    VehicleStorage.updateVehicle(this, updatedVehicle)
-                } else {
-                    VehicleStorage.addVehicle(this, updatedVehicle)
+                val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                saveButton.isEnabled = false
+
+                lifecycleScope.launch {
+                    val error = if (isEdit) {
+                        VehicleSync.update(this@VehicleActivity, updatedVehicle)
+                    } else {
+                        VehicleSync.add(this@VehicleActivity, updatedVehicle)
+                    }
+
+                    if (error != null) {
+                        saveButton.isEnabled = true
+                        Toast.makeText(this@VehicleActivity, error, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+
+                    sortVehiclesByActive()
+                    dialog.dismiss()
+
+                    Toast.makeText(
+                        this@VehicleActivity,
+                        if (isEdit) "Kendaraan berhasil diperbarui"
+                        else "Kendaraan berhasil ditambahkan",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-
-                refreshVehicles()
-                dialog.dismiss()
-
-                Toast.makeText(
-                    this,
-                    if (isEdit) "Kendaraan berhasil diperbarui"
-                    else "Kendaraan berhasil ditambahkan",
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
 
@@ -224,14 +254,19 @@ class VehicleActivity : AppCompatActivity() {
             )
             .setNegativeButton("Batal", null)
             .setPositiveButton("Hapus") { _, _ ->
-                VehicleStorage.deleteVehicle(this, vehicle.id)
-                refreshVehicles()
-
-                Toast.makeText(
-                    this,
-                    "Kendaraan berhasil dihapus",
-                    Toast.LENGTH_SHORT
-                ).show()
+                lifecycleScope.launch {
+                    val error = VehicleSync.delete(this@VehicleActivity, vehicle)
+                    if (error != null) {
+                        Toast.makeText(this@VehicleActivity, error, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    sortVehiclesByActive()
+                    Toast.makeText(
+                        this@VehicleActivity,
+                        "Kendaraan berhasil dihapus",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
             .show()
     }

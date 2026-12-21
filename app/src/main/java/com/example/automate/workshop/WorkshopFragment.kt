@@ -1,6 +1,8 @@
 
 package com.example.automate.fragments
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -182,13 +184,10 @@ class WorkshopFragment : Fragment() {
                 }
 
                 WorkshopAction.CHAT -> {
-                    val conversationId = ChatRepository.createConversation(workshop)
-
-                    startActivity(
-                        ChatActivity.newIntent(
-                            requireContext(),
-                            conversationId
-                        )
+                    ChatLauncher.open(
+                        requireContext(),
+                        viewLifecycleOwner.lifecycleScope,
+                        workshop.name
                     )
                 }
 

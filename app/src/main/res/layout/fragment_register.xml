@@ -170,6 +170,28 @@
         android:singleLine="true"
         android:saveEnabled="false" />
     </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+      style="@style/AuthField"
+      android:id="@+id/register_confirm_box"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      app:startIconDrawable="@drawable/auth_ic_lock"
+      app:endIconMode="password_toggle">
+      <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/register_confirm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="50dp"
+        android:paddingVertical="13dp"
+        android:hint="Ulangi kata sandi"
+        android:inputType="textPassword"
+        android:textColor="@color/auth_ink"
+        android:textColorHint="#7C7D87"
+        android:textSize="14sp"
+        android:singleLine="true"
+        android:saveEnabled="false" />
+    </com.google.android.material.textfield.TextInputLayout>
     <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

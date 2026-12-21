@@ -7,15 +7,25 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheets
 import com.example.automate.R
 import com.example.automate.chat.ChatActivity
+import com.example.automate.chat.ChatLauncher
+import com.example.automate.chat.ChatRepository
+import com.example.automate.ui.AmSheet
 import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
@@ -59,13 +69,28 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         }
 
         val adapter = ReservationAdapter(
-            onCostClick = { AmSheets.cost(requireContext(), it) },
+            onCostClick = { reservation ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    // Estimasi tambahan yang disetujui di chat ikut dihitung
+                    reservation.conversationId?.let { ChatRepository.loadMessages(it) }
+                    if (mitraPartnerId == null) {
+                        AmSheets.cost(requireContext(), reservation) { confirmCancel(reservation) }
+                    } else {
+                        // Mitra tidak boleh membatalkan reservasi milik Customer
+                        AmSheets.cost(requireContext(), reservation)
+                    }
+                }
+            },
             onChatClick = { reservation ->
                 val id = reservation.conversationId
                 if (id != null) {
                     startActivity(ChatActivity.newIntent(requireContext(), id))
                 } else {
-                    showMessage("Belum ada percakapan untuk reservasi ini")
+                    ChatLauncher.open(
+                        requireContext(),
+                        viewLifecycleOwner.lifecycleScope,
+                        reservation.workshopName
+                    )
                 }
             },
             onTrackClick = { AmSheets.tracking(requireContext(), it) },
@@ -74,37 +99,21 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             },
             isMitra = mitraPartnerId != null,
             onMitraAction = { reservation ->
-
                 val nextStatus = when (reservation.status) {
-                    ReservationStatus.CONFIRMED ->
-                        ReservationStatus.IN_PROGRESS
-
-                    ReservationStatus.IN_PROGRESS ->
-                        ReservationStatus.COMPLETED
-
+                    ReservationStatus.PENDING -> ReservationStatus.CONFIRMED
+                    ReservationStatus.CONFIRMED -> ReservationStatus.IN_PROGRESS
+                    ReservationStatus.IN_PROGRESS -> ReservationStatus.COMPLETED
                     else -> null
                 }
-
-                if (nextStatus != null) {
-                    val updated = ReservationRepository.updateStatus(
-                        reservation.id,
-                        nextStatus
-                    )
-
-                    if (updated) {
-                        showMessage(
-                            if (nextStatus == ReservationStatus.IN_PROGRESS) {
-                                "Pengerjaan dimulai"
-                            } else {
-                                "Reservasi selesai"
-                            }
-                        )
-                        refreshReservations?.invoke()
-                    }
-                }
+                if (nextStatus != null) changeStatus(reservation, nextStatus)
             },
             onDetailClick = { reservation ->
-                AmSheets.reservationDetail(requireContext(), reservation)
+                AmSheets.reservationDetail(
+                    requireContext(),
+                    reservation,
+                    onReject = { changeStatus(reservation, ReservationStatus.REJECTED) },
+                    onChat = { openCustomerChat(reservation) }
+                )
             }
         )
 
@@ -207,6 +216,93 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         }
 
         render()
+
+        // Tarik ke bawah untuk memuat ulang
+        view.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.am_orange)
+            setOnRefreshListener {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    coroutineScope {
+                        launch { ChatRepository.refreshConversations() }
+                        launch { ReservationRepository.refresh() }
+                    }
+                    render()
+                    isRefreshing = false
+                }
+            }
+        }
+
+        // Ambil data terbaru dari server selama halaman terlihat (Customer dan Mitra)
+        run {
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    var cycle = 0
+                    while (true) {
+                        // Reservasi diambil tiap putaran; daftar chat (hanya untuk tautan
+                        // ke chat) cukup tiap tiga putaran supaya server tidak terbebani
+                        coroutineScope {
+                            if (cycle % 3 == 0) launch { ChatRepository.refreshConversations() }
+                            launch { ReservationRepository.refresh() }
+                        }
+                        cycle++
+                        render()
+                        delay(POLL_INTERVAL_MS)
+                    }
+                }
+            }
+        }
+    }
+
+    // Mitra: buka chat dengan Customer pemilik reservasi (dibuat bila belum ada)
+    private fun openCustomerChat(reservation: Reservation) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val id = reservation.conversationId
+                ?: ChatRepository.openCustomer(reservation.customerId)
+            if (id != null) {
+                startActivity(ChatActivity.newIntent(requireContext(), id))
+            } else {
+                showMessage("Chat belum bisa dibuka. Periksa koneksi ke server.")
+            }
+        }
+    }
+
+    // Mitra: konfirmasi / tolak / mulai / selesaikan reservasi lewat server
+    private fun changeStatus(reservation: Reservation, newStatus: ReservationStatus) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (ReservationRepository.mitraAction(reservation.id, newStatus)) {
+                showMessage(
+                    when (newStatus) {
+                        ReservationStatus.CONFIRMED -> "Reservasi dikonfirmasi"
+                        ReservationStatus.REJECTED -> "Reservasi ditolak"
+                        ReservationStatus.IN_PROGRESS -> "Pengerjaan dimulai"
+                        else -> "Reservasi selesai"
+                    }
+                )
+                refreshReservations?.invoke()
+            } else {
+                showMessage("Gagal memperbarui reservasi. Periksa koneksi ke server.")
+            }
+        }
+    }
+
+    private fun confirmCancel(reservation: Reservation) {
+        AmSheet(
+            requireContext(), R.drawable.am_ic_help,
+            "Batalkan reservasi?", "Reservasi yang dibatalkan tidak bisa dipulihkan"
+        )
+            .row(reservation.workshopName, reservation.serviceName)
+            .primary("Ya, Batalkan") {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    if (ReservationRepository.cancel(reservation.id)) {
+                        showMessage("Reservasi dibatalkan")
+                        refreshReservations?.invoke()
+                    } else {
+                        showMessage("Reservasi tidak bisa dibatalkan")
+                    }
+                }
+            }
+            .secondary("Tidak")
+            .show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -220,6 +316,7 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     companion object {
         private const val KEY_TAB = "selected_tab"
+        private const val POLL_INTERVAL_MS = 8000L
         private const val ARG_TAB = "initial_tab"
 
         private const val ARG_PARTNER_ID = "partner_id"

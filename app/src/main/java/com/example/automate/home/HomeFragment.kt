@@ -1,5 +1,8 @@
 package com.example.automate.home
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Bundle
@@ -21,6 +24,7 @@ import com.example.automate.chat.ChatRepository
 import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
+import com.example.automate.data.repository.ProfileRepository
 import com.example.automate.promotion.Promotion
 import com.example.automate.promotion.PromotionAdapter
 import com.example.automate.promotion.PromotionDestination
@@ -32,6 +36,8 @@ import com.example.automate.service.Service
 import com.example.automate.service.ServiceAdapter
 import com.example.automate.vehicle.VehicleActivity
 import com.example.automate.vehicle.VehicleStorage
+import com.example.automate.vehicle.VehicleSync
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.automate.workshop.Workshop
 import com.example.automate.workshop.WorkshopAction
 import com.example.automate.workshop.WorkshopAdapter
@@ -150,18 +156,26 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         recyclerView.adapter = adapter
 
-        // Ambil semua reservasi dengan status mendatang
-        val upcomingReservations = ReservationRepository
-            .byTab(ReservationTab.UPCOMING)
-            .take(1)
+        // Tampilkan reservasi mendatang terdekat; datanya diperbarui dari server
+        fun renderUpcoming() {
+            val upcomingReservations = ReservationRepository
+                .byTab(ReservationTab.UPCOMING)
+                .take(1)
 
-        adapter.submit(upcomingReservations)
+            adapter.submit(upcomingReservations)
 
-        recyclerView.visibility =
-            if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
+            recyclerView.visibility =
+                if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
 
-        emptySchedule.visibility =
-            if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+            emptySchedule.visibility =
+                if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        renderUpcoming()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (ReservationRepository.refresh()) renderUpcoming()
+        }
 
         // Tombol Rincian
         view.findViewById<TextView>(R.id.btnScheduleDetails)
@@ -432,6 +446,38 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    private fun showGreeting() {
+        val greeting = view?.findViewById<TextView>(R.id.txtGreeting) ?: return
+        val ctx = context ?: return
+        val firstName = ProfileStorage.getNameOrNull(ctx)
+            ?.trim()
+            ?.split("\\s+".toRegex())
+            ?.firstOrNull()
+        greeting.text = if (firstName.isNullOrBlank()) "Halo!" else "Halo, $firstName!"
+    }
+
+    private fun loadUserName(onDone: () -> Unit = {}) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val profile = ProfileRepository().getProfile()
+                val ctx = context ?: return@launch
+                ProfileStorage.saveProfile(
+                    ctx,
+                    profile.name,
+                    profile.email,
+                    profile.phoneNumber.orEmpty()
+                )
+                showGreeting()
+                // Kendaraan juga diambil dari server
+                if (VehicleSync.pull(ctx)) showVehicle()
+            } catch (_: Exception) {
+                // Tanpa koneksi, sapaan tetap memakai nama yang tersimpan
+            } finally {
+                onDone()
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         startAutoSlide()
@@ -448,19 +494,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             profileButton.setImageResource(R.drawable.ic_profile_default)
         }
 
-        val greeting = view?.findViewById<TextView>(
-            R.id.txtGreeting
-        )
+        // Sapaan memakai nama akun yang login (tersimpan, lalu diperbarui dari server)
+        showGreeting()
+        view?.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh)?.let { swipe ->
+            swipe.setColorSchemeResources(R.color.am_orange)
+            swipe.setOnRefreshListener { loadUserName { swipe.isRefreshing = false } }
+        }
+        loadUserName()
 
-        val fullName = ProfileStorage.getName(requireContext())
-        val firstName = fullName.trim().split("\\s+".toRegex()).firstOrNull()
-            ?: "Pengguna"
+        showVehicle()
+    }
 
-        greeting?.text = "Halo, $firstName!"
-
-        VehicleStorage.initialize(requireContext())
-
-        val activeVehicle = VehicleStorage.getActiveVehicle(requireContext())
+    private fun showVehicle() {
+        val ctx = context ?: return
+        val activeVehicle = VehicleStorage.getActiveVehicle(ctx)
 
         val txtVehicleName =
             view?.findViewById<TextView>(R.id.txtVehicleName)
@@ -600,17 +647,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
 
                 WorkshopAction.CHAT -> {
-                    val conversationId = when (workshop.id) {
-                        1 -> ChatRepository.LIVE_CONVERSATION_ID
-                        3 -> 4
-                        else -> ChatRepository.createConversation(workshop)
-                    }
-
-                    startActivity(
-                        ChatActivity.newIntent(
-                            requireContext(),
-                            conversationId
-                        )
+                    ChatLauncher.open(
+                        requireContext(),
+                        viewLifecycleOwner.lifecycleScope,
+                        workshop.name
                     )
                 }
 

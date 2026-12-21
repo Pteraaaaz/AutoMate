@@ -153,6 +153,8 @@ class ProfileActivity : AppCompatActivity() {
 
                 // Clear backend JWT session.
                 SessionManager(this).logout()
+                ProfileStorage.clearProfile(this)
+                com.example.automate.vehicle.VehicleStorage.clearAll(this)
 
                 val intent = Intent(
                     this,

@@ -1,5 +1,7 @@
 package com.example.automate.towing
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.ImageButton
@@ -190,18 +192,12 @@ class TowingDetailActivity : AppCompatActivity() {
                 ?: arrayListOf()
         )
 
-        val conversationId =
-            ChatRepository.createTowingConversation(towing)
-
-        val chatIntent = ChatActivity.newIntent(
+        ChatLauncher.open(
             this,
-            conversationId
-        ).apply {
-            if (showForm) {
-                putExtra("show_towing_form", true)
-            }
-        }
-
-        startActivity(chatIntent)
+            lifecycleScope,
+            towing.name,
+            kind = "TOWING",
+            showTowingForm = showForm
+        )
     }
 }

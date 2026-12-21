@@ -13,19 +13,27 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheet
 import com.example.automate.ui.AmSheets
 import com.example.automate.R
+import com.example.automate.data.api.ApiClient
 import com.example.automate.reservation.ReservationRepository
+import com.example.automate.vehicle.VehicleStorage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class ChatActivity : AppCompatActivity() {
 
     private var conversationId = 0
+    private var isMitra = false
     private lateinit var adapter: ChatAdapter
     private lateinit var recyclerView: RecyclerView
 
@@ -33,58 +41,53 @@ class ChatActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         conversationId = intent.getIntExtra(EXTRA_CONVERSATION_ID, 0)
-        val conversation = ChatRepository.conversation(conversationId)
-        if (conversation == null) {
+        if (conversationId == 0) {
             finish()
             return
         }
 
         setContentView(R.layout.activity_chat)
-        ChatRepository.markRead(conversationId)
 
-        findViewById<ImageView>(R.id.imgChatAvatar).setImageResource(
-            if (conversation.isLive) R.drawable.am_photo_asep_card else conversation.avatarRes
+        // Daftar pesan diisi dari server; list ini diperbarui oleh ChatRepository
+        isMitra = ApiClient.partnerId() != null
+        adapter = ChatAdapter(
+            ChatRepository.messages(conversationId),
+            ::confirmEstimate,
+            canAnswerEstimate = !isMitra
         )
-        findViewById<TextView>(R.id.txtChatName).text = conversation.name
-        findViewById<TextView>(R.id.txtChatStatus).text =
-            if (conversation.isLive) "Online • ${conversation.subtitle}" else conversation.subtitle
-
-        // Info kendaraan hanya untuk servis yang sedang berjalan
-        findViewById<View>(R.id.vehicleBanner).visibility =
-            if (conversation.isLive) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.txtOfficial).visibility =
-            if (conversation.isPartner || conversation.isSupport) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.txtTyping).visibility =
-            if (conversation.isLive) View.VISIBLE else View.GONE
-
-        adapter = ChatAdapter(ChatRepository.messages(conversationId), ::confirmEstimate)
 
         recyclerView = findViewById(R.id.rvMessages)
         recyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         recyclerView.adapter = adapter
 
         val input = findViewById<EditText>(R.id.edtMessage)
-        input.hint = "Ketik pesan untuk ${conversation.name}..."
 
         findViewById<View>(R.id.btnSend).setOnClickListener {
             val text = input.text.toString().trim()
             if (text.isNotEmpty()) {
-                send(text)
-                input.text.clear()
+                send(text) { input.text.clear() }
             }
         }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
 
-        findViewById<View>(R.id.btnAskEstimate).setOnClickListener {
-            send("Boleh minta estimasi biayanya?")
+        // Customer meminta estimasi, Mitra mengirim estimasi
+        findViewById<TextView>(R.id.btnAskEstimate).apply {
+            if (isMitra) text = "Kirim Estimasi"
+            setOnClickListener {
+                if (isMitra) showEstimateForm() else send("Boleh minta estimasi biayanya?")
+            }
         }
         findViewById<View>(R.id.btnCall).setOnClickListener {
-            AmSheets.call(this, conversation.name, conversation.subtitle)
+            ChatRepository.conversation(conversationId)?.let {
+                AmSheets.call(this, it.name, it.subtitle)
+            }
         }
         findViewById<View>(R.id.btnSendLocation).setOnClickListener { showLocationSheet() }
         findViewById<View>(R.id.btnAttach).setOnClickListener { showAttachmentSheet() }
-        findViewById<View>(R.id.btnMore).setOnClickListener { showMenuSheet(conversation) }
+        findViewById<View>(R.id.btnMore).setOnClickListener {
+            ChatRepository.conversation(conversationId)?.let { showMenuSheet(it) }
+        }
 
         // Fitur yang belum dibuat cukup memberi tahu pengguna
         mapOf(
@@ -95,6 +98,9 @@ class ChatActivity : AppCompatActivity() {
             findViewById<View>(id).setOnClickListener { showMessage(message) }
         }
 
+        // "Sedang mengetik" tidak punya data di server, jadi disembunyikan
+        findViewById<View>(R.id.txtTyping).visibility = View.GONE
+
         if (intent.getBooleanExtra("show_towing_form", false)) {
             intent.removeExtra("show_towing_form")
 
@@ -103,6 +109,82 @@ class ChatActivity : AppCompatActivity() {
             }
         }
 
+        // Muat percakapan lalu cek pesan baru setiap beberapa detik selama layar terlihat
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (ChatRepository.conversation(conversationId) == null) {
+                    ChatRepository.refreshConversations()
+                }
+                val conversation = ChatRepository.conversation(conversationId)
+                if (conversation == null) {
+                    showMessage("Percakapan tidak ditemukan. Periksa koneksi ke server.")
+                    finish()
+                    return@repeatOnLifecycle
+                }
+                bindHeader(conversation)
+
+                // Muat reservasi sekali supaya banner kendaraan terisi
+                if (ReservationRepository.refresh()) {
+                    ChatRepository.conversation(conversationId)?.let { bindHeader(it) }
+                }
+
+                var first = true
+                while (true) {
+                    val changed = reload()
+                    if (first || changed) {
+                        ChatRepository.markRead(conversationId)
+                        first = false
+                    }
+                    delay(POLL_INTERVAL_MS)
+                }
+            }
+        }
+    }
+
+    private fun bindHeader(conversation: Conversation) {
+        findViewById<ImageView>(R.id.imgChatAvatar).setImageResource(
+            if (conversation.isLive) R.drawable.am_photo_asep_card else conversation.avatarRes
+        )
+        findViewById<TextView>(R.id.txtChatName).text = conversation.name
+        findViewById<TextView>(R.id.txtChatStatus).text =
+            if (conversation.isLive) "Online • ${conversation.subtitle}" else conversation.subtitle
+
+        // Info kendaraan hanya untuk servis yang sedang berjalan
+        // Data kendaraan berasal dari reservasi yang sedang dikerjakan
+        val reservation = ReservationRepository.byConversation(conversation.id)
+            ?.takeIf { it.status == com.example.automate.reservation.ReservationStatus.IN_PROGRESS }
+        findViewById<View>(R.id.vehicleBanner).visibility =
+            if (conversation.isLive && reservation != null) View.VISIBLE else View.GONE
+        if (reservation != null) {
+            val plate = reservation.plateNumber
+            val color = VehicleStorage.getVehicles(this)
+                .firstOrNull { it.plateNumber.replace(" ", "").equals(plate.replace(" ", ""), true) }
+                ?.color?.takeIf { it.isNotBlank() && it != "-" }
+            findViewById<TextView>(R.id.txtBannerCar).text =
+                reservation.carName.ifBlank { "Kendaraan" }
+            findViewById<TextView>(R.id.txtBannerPlate).text =
+                if (color != null && !isMitra) "$plate • $color" else plate
+            findViewById<TextView>(R.id.txtBannerService).text = reservation.serviceName
+        }
+        findViewById<View>(R.id.txtOfficial).visibility =
+            if (conversation.isPartner || conversation.isSupport) View.VISIBLE else View.GONE
+
+        findViewById<EditText>(R.id.edtMessage).hint = "Ketik pesan untuk ${conversation.name}..."
+    }
+
+    // Ambil pesan dari server. Hasil true jika isinya berubah.
+    private suspend fun reload(): Boolean {
+        val before = ChatRepository.messages(conversationId).toList()
+        if (!ChatRepository.loadMessages(conversationId)) return false
+
+        val after = ChatRepository.messages(conversationId)
+        if (before == after) return false
+
+        adapter.notifyDataSetChanged()
+        if (adapter.itemCount > 0) {
+            recyclerView.scrollToPosition(adapter.itemCount - 1)
+        }
+        return true
     }
 
     private fun confirmEstimate(estimate: ChatMessage.Estimate, approved: Boolean) {
@@ -114,17 +196,72 @@ class ChatActivity : AppCompatActivity() {
             .row(estimate.title, estimate.description)
             .total("Biaya tambahan", estimate.price)
             .primary(if (approved) "Ya, Setujui" else "Ya, Tunda") {
-                ChatRepository.answerEstimate(conversationId, estimate, approved)
-                refreshMessages()
+                lifecycleScope.launch {
+                    if (ChatRepository.answerEstimate(conversationId, estimate, approved)) {
+                        refreshMessages()
+                    } else {
+                        showMessage("Jawaban gagal dikirim. Periksa koneksi ke server.")
+                    }
+                }
             }
             .secondary("Batal")
             .show()
     }
 
+    // Mitra: form estimasi biaya tambahan (judul, keterangan, harga)
+    private fun showEstimateForm() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 8)
+        }
+        val edtTitle = EditText(this).apply { hint = "Nama perbaikan / part" }
+        val edtDescription = EditText(this).apply { hint = "Keterangan (opsional)" }
+        val edtPrice = EditText(this).apply {
+            hint = "Harga (Rp)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        container.addView(edtTitle)
+        container.addView(edtDescription)
+        container.addView(edtPrice)
+
+        AlertDialog.Builder(this)
+            .setTitle("Kirim Estimasi Biaya")
+            .setView(container)
+            .setPositiveButton("Kirim", null)
+            .setNegativeButton("Batal", null)
+            .create()
+            .apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val title = edtTitle.text.toString().trim()
+                        val price = edtPrice.text.toString().trim().toIntOrNull()
+                        when {
+                            title.isEmpty() -> edtTitle.error = "Isi nama perbaikan"
+                            price == null || price <= 0 -> edtPrice.error = "Isi harga yang benar"
+                            else -> {
+                                dismiss()
+                                lifecycleScope.launch {
+                                    val ok = ChatRepository.sendEstimate(
+                                        conversationId,
+                                        title,
+                                        edtDescription.text.toString().trim(),
+                                        price
+                                    )
+                                    if (ok) refreshMessages()
+                                    else showMessage("Estimasi gagal dikirim. Periksa koneksi ke server.")
+                                }
+                            }
+                        }
+                    }
+                }
+                show()
+            }
+    }
+
     private fun showLocationSheet() {
         AmSheet(this, R.drawable.am_ic_location, "Kirim Lokasi", "Lokasi contoh, belum memakai GPS")
             .row("Lokasi saya", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
-            .primary("Kirim") { send("≡ƒôì Lokasi saya: Jl. TB Simatupang, Jakarta Selatan") }
+            .primary("Kirim") { send("📍 Lokasi saya: Jl. TB Simatupang, Jakarta Selatan") }
             .secondary("Batal")
             .show()
     }
@@ -137,8 +274,12 @@ class ChatActivity : AppCompatActivity() {
             .row("Lokasi", "Bagikan posisi kendaraan", icon = R.drawable.am_ic_location) {
                 showLocationSheet()
             }
-            .row("Minta estimasi biaya", "Kirim pertanyaan ke bengkel", icon = R.drawable.am_ic_estimate) {
-                send("Boleh minta estimasi biayanya?")
+            .row(
+                if (isMitra) "Kirim estimasi biaya" else "Minta estimasi biaya",
+                if (isMitra) "Ajukan biaya tambahan ke Customer" else "Kirim pertanyaan ke bengkel",
+                icon = R.drawable.am_ic_estimate
+            ) {
+                if (isMitra) showEstimateForm() else send("Boleh minta estimasi biayanya?")
             }
             .show()
     }
@@ -161,15 +302,22 @@ class ChatActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun send(text: String) {
-        ChatRepository.send(conversationId, text)
-        findViewById<View>(R.id.txtTyping).visibility = View.GONE
-        refreshMessages()
+    private fun send(text: String, onSent: () -> Unit = {}) {
+        lifecycleScope.launch {
+            if (ChatRepository.send(conversationId, text)) {
+                onSent()
+                refreshMessages()
+            } else {
+                showMessage("Pesan gagal dikirim. Periksa koneksi ke server.")
+            }
+        }
     }
 
     private fun refreshMessages() {
         adapter.notifyDataSetChanged()
-        recyclerView.scrollToPosition(adapter.itemCount - 1)
+        if (adapter.itemCount > 0) {
+            recyclerView.scrollToPosition(adapter.itemCount - 1)
+        }
     }
 
     private fun showMessage(message: String) {
@@ -181,9 +329,7 @@ class ChatActivity : AppCompatActivity() {
             .setMessage("Apakah kendaraan Anda dalam kondisi darurat?")
             .setCancelable(false)
             .setPositiveButton("Ya, Darurat") { _, _ ->
-                ChatRepository.send(
-                    conversationId,
-                    "DARURAT: Saya membutuhkan bantuan derek segera. Mohon segera hubungi saya."
+                send("DARURAT: Saya membutuhkan bantuan derek segera. Mohon segera hubungi saya."
                 )
                 refreshMessages()
             }
@@ -314,9 +460,7 @@ class ChatActivity : AppCompatActivity() {
                                     Tujuan derek: $destination
                                 """.trimIndent()
 
-                                    ChatRepository.send(
-                                        conversationId,
-                                        requestMessage
+                                    send(requestMessage
                                     )
 
                                     refreshMessages()
@@ -332,6 +476,7 @@ class ChatActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_CONVERSATION_ID = "conversation_id"
+        private const val POLL_INTERVAL_MS = 3000L
 
         fun newIntent(context: Context, conversationId: Int): Intent =
             Intent(context, ChatActivity::class.java)

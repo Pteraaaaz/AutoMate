@@ -177,30 +177,34 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/txtBannerCar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
                         android:textColor="@color/am_ink"
-                        android:text="Honda HR-V RS (2022)"
+                        android:text=""
                         android:textStyle="bold"
                         android:maxLines="1" />
 
                     <TextView
+                        android:id="@+id/txtBannerPlate"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
                         android:textColor="@color/am_muted"
-                        android:text="B 1824 SM • Putih Mutiara"
+                        android:text=""
                         android:maxLines="1" />
 
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/txtBannerService"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textSize="9sp"
                     android:textColor="@color/am_ink"
-                    android:text="Servis Rutin"
+                    android:maxLines="1"
+                    android:text=""
                     android:textStyle="bold"
                     android:background="@drawable/am_round_6"
                     android:backgroundTint="@color/am_blue_soft"

@@ -9,6 +9,10 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheet
@@ -18,6 +22,8 @@ import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
@@ -78,35 +84,40 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             }
         }
 
-        view.findViewById<View>(R.id.liveCard).setOnClickListener {
-            val live = mitraPartnerId?.let {
-                ChatRepository.liveConversationForPartner(it)
-            } ?: if (mitraPartnerId == null) {
-                ChatRepository.liveConversation()
-            } else {
-                null
-            }
-
-            live?.let { openChat(it.id) }
-        }
+        view.findViewById<View>(R.id.liveCard).setOnClickListener { openLive() }
 
         view.findViewById<TextView>(R.id.btnMarkAllRead).setOnClickListener {
-            mitraPartnerId?.let {
-                ChatRepository.markAllReadForPartner(it)
-            } ?: ChatRepository.markAllRead()
-            render()
+            viewLifecycleOwner.lifecycleScope.launch {
+                ChatRepository.markAllRead()
+                render()
+            }
         }
 
-        view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener {
-            val live = mitraPartnerId?.let {
-                ChatRepository.liveConversationForPartner(it)
-            } ?: if (mitraPartnerId == null) {
-                ChatRepository.liveConversation()
-            } else {
-                null
-            }
+        view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener { openLive() }
 
-            live?.let { openChat(it.id) }
+        // Tarik ke bawah untuk memuat ulang
+        view.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.am_orange)
+            setOnRefreshListener {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    ChatRepository.refreshConversations()
+                    render()
+                    isRefreshing = false
+                }
+            }
+        }
+
+        // Ambil data terbaru dari server selama halaman terlihat (Customer dan Mitra)
+        run {
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        ChatRepository.refreshConversations()
+                        render()
+                        delay(POLL_INTERVAL_MS)
+                    }
+                }
+            }
         }
     }
 
@@ -123,6 +134,20 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             } else {
                 it.setImageResource(R.drawable.am_profile)
             }
+        }
+    }
+
+    private fun openLive() {
+        val partnerId = mitraPartnerId
+        val live = if (partnerId != null) {
+            ChatRepository.liveConversationForPartner(partnerId)
+        } else {
+            ChatRepository.liveConversation()
+        }
+        if (live == null) {
+            showMessage("Belum ada servis yang sedang berjalan")
+        } else {
+            openChat(live.id)
         }
     }
 
@@ -215,6 +240,7 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     }
 
     companion object {
+        private const val POLL_INTERVAL_MS = 8000L
         private val FILTERS_WITH_COUNT = setOf(
             ConversationFilter.ALL,
             ConversationFilter.ACTIVE_SERVICE,
