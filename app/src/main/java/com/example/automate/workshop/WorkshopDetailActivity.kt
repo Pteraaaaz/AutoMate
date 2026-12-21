@@ -65,6 +65,10 @@ class WorkshopDetailActivity : AppCompatActivity() {
         val reviewCount = intent.getIntExtra("workshop_review_count", 0)
         val distance = intent.getStringExtra("workshop_distance") ?: "-"
         val isOpen = intent.getBooleanExtra("workshop_is_open", false)
+        val hasOpenStatus = intent.getBooleanExtra(
+            "workshop_has_open_status",
+            true
+        )
         val openingHours = intent.getStringExtra("workshop_hours") ?: "-"
         val facilities = intent.getStringArrayListExtra("workshop_facilities")
             ?: arrayListOf()
@@ -74,11 +78,17 @@ class WorkshopDetailActivity : AppCompatActivity() {
         txtRating.text = "★ $rating ($reviewCount ulasan)"
         txtDistance.text = "$distance dari lokasi Anda"
 
-        txtStatus.text = if (isOpen) "Buka" else "Tutup"
-        txtStatus.setTextColor(
-            if (isOpen) getColor(android.R.color.holo_green_dark)
-            else getColor(android.R.color.holo_red_dark)
-        )
+        if (hasOpenStatus) {
+            txtStatus.text = if (isOpen) "Buka" else "Tutup"
+
+            txtStatus.setTextColor(
+                if (isOpen) getColor(android.R.color.holo_green_dark)
+                else getColor(android.R.color.holo_red_dark)
+            )
+        } else {
+            txtStatus.text = "Status tidak tersedia"
+            txtStatus.setTextColor(getColor(android.R.color.darker_gray))
+        }
 
         txtHours.text = "Jam operasional: $openingHours"
         txtFacilities.text = "Fasilitas: ${facilities.joinToString(", ")}"

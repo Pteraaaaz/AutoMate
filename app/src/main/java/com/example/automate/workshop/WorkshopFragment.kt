@@ -1,12 +1,29 @@
 
 package com.example.automate.fragments
 
+<<<<<<< Updated upstream
 import com.example.automate.chat.ChatLauncher
 import androidx.lifecycle.lifecycleScope
+=======
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.automate.data.repository.WorkshopRepository
+import com.example.automate.data.model.WorkshopResponse
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.launch
+>>>>>>> Stashed changes
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,12 +48,54 @@ class WorkshopFragment : Fragment() {
 
     private lateinit var workshopAdapter: WorkshopAdapter
 
+
+    private val workshopRepository = WorkshopRepository()
+
+    private var customerLatitude: Double? = null
+    private var customerLongitude: Double? = null
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+
+            val fineGranted =
+                permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+
+            val coarseGranted =
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+            if (fineGranted || coarseGranted) {
+                getCustomerLocation()
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    "Location permission denied. Showing all workshops.",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                fetchWorkshops()
+            }
+        }
+
+
+//    private val filters = listOf(
+//        "Semua",
+//        "Terdekat",
+//        "Bengkel Resmi",
+//        "24 Jam",
+//        "Home Service",
+//        "Servis Rutin",
+//        "Oli & Filter",
+//        "Rem & Ban",
+//        "AC & Listrik",
+//        "Body & Cat",
+//        "Tune Up"
+//    )
+
     private val filters = listOf(
         "Semua",
         "Terdekat",
-        "Bengkel Resmi",
-        "24 Jam",
-        "Home Service",
         "Servis Rutin",
         "Oli & Filter",
         "Rem & Ban",
@@ -81,14 +140,14 @@ class WorkshopFragment : Fragment() {
 
         selectedFilter = arguments?.getString(ARG_SELECTED_CATEGORY) ?: "Semua"
 
-        loadDummyWorkshops()
         setupWorkshopList(view)
         setupWorkshopFilters(view)
         setupSearchBar(view)
 
-        applyWorkshopFilter(selectedFilter)
-
         setupProfileButton(view)
+
+// Fetch the customer's location and then load workshops.
+        requestLocationPermission()
     }
 
     private fun setupWorkshopFilters(root: View) {
@@ -167,12 +226,14 @@ class WorkshopFragment : Fragment() {
                         requireContext(),
                         WorkshopDetailActivity::class.java
                     ).apply {
+                        putExtra("workshop_id", workshop.id)
                         putExtra("workshop_name", workshop.name)
                         putExtra("workshop_image", workshop.imageRes)
                         putExtra("workshop_rating", workshop.rating.toFloat())
                         putExtra("workshop_review_count", workshop.reviewCount)
                         putExtra("workshop_distance", workshop.distance)
-                        putExtra("workshop_is_open", workshop.isOpen)
+                        putExtra("workshop_is_open", workshop.isOpen ?: false)
+                        putExtra("workshop_has_open_status", workshop.isOpen != null)
                         putExtra("workshop_hours", workshop.openingHours)
                         putStringArrayListExtra(
                             "workshop_facilities",
@@ -196,6 +257,7 @@ class WorkshopFragment : Fragment() {
                         requireContext(),
                         BookingActivity::class.java
                     ).apply {
+                        putExtra("workshop_id", workshop.id)
                         putExtra("workshop_name", workshop.name)
                         putExtra("workshop_image", workshop.imageRes)
                     }
@@ -211,178 +273,109 @@ class WorkshopFragment : Fragment() {
         workshopAdapter.updateData(allWorkshops)
     }
 
-    private fun applyWorkshopFilter(filter: String) {
 
+
+
+
+
+    private fun applyWorkshopFilter(filter: String) {
         selectedFilter = filter
 
-        val filtered = when (filter) {
+        // Convert the Indonesian filter labels into backend service enums.
+        val serviceMapping = mapOf(
+            "Servis Rutin" to "ROUTINE",
+            "Oli & Filter" to "OIL_FILTER",
+            "Rem & Ban" to "BRAKES",
+            "AC & Listrik" to "ELECTRICAL",
+            "Body & Cat" to "BODY_PAINT",
+            "Tune Up" to "TUNE_UP"
+        )
 
+        val selectedService = serviceMapping[filter]
+
+        // First, apply the category filter.
+        val categoryFiltered = when (filter) {
             "Semua" -> allWorkshops.toList()
 
-            "Terdekat" -> allWorkshops.toList()
+            "Terdekat" -> allWorkshops.sortedBy {
+                it.distance.removeSuffix(" km").toDoubleOrNull()
+                    ?: Double.MAX_VALUE
+            }
 
-            "Bengkel Resmi" ->
-                allWorkshops.filter { it.isOfficial }
-
-            "24 Jam" ->
-                allWorkshops.filter { it.isOpen24Hours }
-
-            "Home Service" ->
-                allWorkshops.filter { it.hasHomeService }
-
-            else ->
-                allWorkshops.filter {
-                    it.category.equals(filter, ignoreCase = true)
+            else -> {
+                if (selectedService == null) {
+                    emptyList()
+                } else {
+                    allWorkshops.filter { workshop ->
+                        workshop.facilities.any { service ->
+                            service.trim()
+                                .uppercase()
+                                .replace(" ", "_") == selectedService
+                        }
+                    }
                 }
+            }
         }
 
-        val result = filtered.filter { workshop ->
-
-            workshop.name.contains(searchQuery, ignoreCase = true) ||
+        // Then, apply the search query to the category-filtered results.
+        val searchFiltered = categoryFiltered.filter { workshop ->
+            searchQuery.isBlank() ||
+                    workshop.name.contains(searchQuery, ignoreCase = true) ||
                     workshop.tag.contains(searchQuery, ignoreCase = true) ||
                     workshop.category.contains(searchQuery, ignoreCase = true) ||
-                    workshop.facilities.any {
-                        it.contains(searchQuery, ignoreCase = true)
+                    workshop.facilities.any { service ->
+                        service.contains(searchQuery, ignoreCase = true)
                     }
         }
 
-        workshopAdapter.updateData(result)
+        Log.d("WorkshopDebug", "Selected filter: $filter")
+        Log.d("WorkshopDebug", "Search query: $searchQuery")
+        Log.d("WorkshopDebug", "Results: ${searchFiltered.size}")
+
+        workshopAdapter.updateData(searchFiltered)
     }
-    private fun loadDummyWorkshops() {
-        allWorkshops.clear()
 
-        allWorkshops.addAll(
-            listOf(
-                Workshop(
-                    id = 1,
-                    name = "Bosch Car Service Simatupang",
-                    imageRes = R.drawable.workshop_bosch,
-                    tag = "Spesialis Mesin & Hybrid",
-                    rating = 4.9,
-                    reviewCount = 428,
-                    distance = "1.2 km",
-                    startingPrice = "Rp150.000",
-                    isOpen = true,
-                    openingHours = "Buka • 08:00–17:30 WIB",
-                    facilities = listOf(
-                        "WiFi",
-                        "Ruang Tunggu",
-                        "Garansi 30 Hari"
-                    ),
-                    isOfficial = true,
-                    isOpen24Hours = false,
-                    hasHomeService = true,
-                    category = "Servis Rutin"
-                ),
+    private fun fetchWorkshops(
+        search: String? = null,
+        service: String? = null
+    ) {
+        viewLifecycleOwner.lifecycleScope.launch {
 
-                Workshop(
-                    id = 2,
-                    name = "Auto2000 BSD",
-                    imageRes = R.drawable.workshop_auto2000,
-                    tag = "Bengkel Resmi Toyota",
-                    rating = 4.8,
-                    reviewCount = 320,
-                    distance = "2.5 km",
-                    startingPrice = "Rp200.000",
-                    isOpen = true,
-                    openingHours = "Buka • 08:00–17:00 WIB",
-                    facilities = listOf(
-                        "WiFi",
-                        "Ruang Tunggu",
-                        "Servis Berkala"
-                    ),
-                    isOfficial = true,
-                    isOpen24Hours = false,
-                    hasHomeService = false,
-                    category = "Oli & Filter"
-                ),
-
-                Workshop(
-                    id = 3,
-                    name = "Nawilis Quick Service",
-                    imageRes = R.drawable.workshop_nawilis,
-                    tag = "Spesialis Ban & Spooring",
-                    rating = 4.7,
-                    reviewCount = 191,
-                    distance = "3.1 km",
-                    startingPrice = "Rp99.000",
-                    isOpen = true,
-                    openingHours = "Buka 24 Jam",
-                    facilities = listOf(
-                        "WiFi",
-                        "Ruang Tunggu",
-                        "Spooring"
-                    ),
-                    isOfficial = false,
-                    isOpen24Hours = true,
-                    hasHomeService = false,
-                    category = "Rem & Ban"
-                ),
-
-                Workshop(
-                    id = 4,
-                    name = "AutoCare AC Specialist",
-                    imageRes = R.drawable.workshop_bosch,
-                    tag = "Spesialis AC & Kelistrikan",
-                    rating = 4.8,
-                    reviewCount = 150,
-                    distance = "3.5 km",
-                    startingPrice = "Rp120.000",
-                    isOpen = true,
-                    openingHours = "Buka • 08:00–17:00 WIB",
-                    facilities = listOf("WiFi", "Ruang Tunggu"),
-                    isOfficial = false,
-                    isOpen24Hours = false,
-                    hasHomeService = true,
-                    category = "AC & Listrik"
-                ),
-
-                Workshop(
-                    id = 5,
-                    name = "Bengkel Body Repair BSD",
-                    imageRes = R.drawable.workshop_auto2000,
-                    tag = "Spesialis Body & Cat",
-                    rating = 4.7,
-                    reviewCount = 120,
-                    distance = "4.0 km",
-                    startingPrice = "Rp250.000",
-                    isOpen = true,
-                    openingHours = "Buka • 08:00–17:00 WIB",
-                    facilities = listOf("Ruang Tunggu", "Garansi"),
-                    isOfficial = false,
-                    isOpen24Hours = false,
-                    hasHomeService = false,
-                    category = "Body & Cat"
-                ),
-
-                Workshop(
-                    id = 6,
-                    name = "Performance Auto Garage",
-                    imageRes = R.drawable.workshop_nawilis,
-                    tag = "Spesialis Tune Up",
-                    rating = 4.8,
-                    reviewCount = 98,
-                    distance = "5.0 km",
-                    startingPrice = "Rp180.000",
-                    isOpen = true,
-                    openingHours = "Buka • 09:00–18:00 WIB",
-                    facilities = listOf("WiFi", "Ruang Tunggu"),
-                    isOfficial = false,
-                    isOpen24Hours = false,
-                    hasHomeService = false,
-                    category = "Tune Up"
+            try {
+                val workshops = workshopRepository.getWorkshops(
+                    search = search,
+                    service = service,
+                    latitude = customerLatitude,
+                    longitude = customerLongitude
                 )
-            )
-        )
+
+                Log.d("WorkshopDebug", "API returned: ${workshops.size} workshops")
+
+                allWorkshops.clear()
+                allWorkshops.addAll(workshops.map { mapWorkshop(it) })
+
+                Log.d("WorkshopDebug", "List contains: ${allWorkshops.size} workshops")
+
+                applyWorkshopFilter(selectedFilter)
+                applyWorkshopFilter(selectedFilter)
+
+            } catch (e: Exception) {
+
+                Toast.makeText(
+                    requireContext(),
+                    "Failed to load workshops: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
-    private fun setupSearchBar(root: View) {
-        val searchBar = root.findViewById<EditText>(
-            R.id.edtSearchWorkshop
-        )
+
+
+    private fun setupSearchBar(view: View) {
+        val searchBar = view.findViewById<EditText>(R.id.edtSearchWorkshop)
 
         searchBar.addTextChangedListener(object : TextWatcher {
-
             override fun beforeTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -396,13 +389,14 @@ class WorkshopFragment : Fragment() {
                 before: Int,
                 count: Int
             ) {
-                searchQuery = s.toString().trim()
+                searchQuery = s?.toString()?.trim() ?: ""
                 applyWorkshopFilter(selectedFilter)
             }
 
             override fun afterTextChanged(s: Editable?) {}
         })
     }
+
 
     companion object {
         private const val ARG_SELECTED_CATEGORY = "selected_category"
@@ -444,4 +438,121 @@ class WorkshopFragment : Fragment() {
             profileButton.setImageResource(R.drawable.ic_profile_default)
         }
     }
+
+
+    private fun mapWorkshop(
+        response: WorkshopResponse
+    ): Workshop {
+
+        val serviceNames = response.services.map {
+            it.service
+        }
+
+        val category = serviceNames.firstOrNull()?.let {
+            when (it) {
+                "ROUTINE" -> "Servis Rutin"
+                "OIL_FILTER" -> "Oli & Filter"
+                "BRAKES" -> "Rem & Ban"
+                "ELECTRICAL" -> "AC & Listrik"
+                "BODY_PAINT" -> "Body & Cat"
+                "TUNE_UP" -> "Tune Up"
+                else -> it
+            }
+        } ?: "Layanan Bengkel"
+
+        val lowestPrice = response.services
+            .minOfOrNull { it.price }
+
+        val priceText = lowestPrice?.let {
+            "Rp${"%,.0f".format(java.util.Locale("in", "ID"), it)}"
+        } ?: "Belum tersedia"
+
+        val distanceText = response.distanceKm?.let {
+            String.format(java.util.Locale.US, "%.2f km", it)
+        } ?: "Jarak tidak tersedia"
+
+        return Workshop(
+            id = response.id,
+            name = response.name,
+            imageRes = R.drawable.workshop_bosch,
+            tag = response.description ?: "Bengkel AutoMate",
+            rating = response.rating ?: 0.0,
+            reviewCount = 0,
+            distance = distanceText,
+            startingPrice = priceText,
+            isOpen = null,
+            openingHours = "Informasi jam operasional belum tersedia",
+            facilities = serviceNames,
+            category = category
+        )
+    }
+
+
+    private fun requestLocationPermission() {
+
+        val fineGranted = ContextCompat.checkSelfPermission(
+            requireContext(),
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            requireContext(),
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            getCustomerLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun getCustomerLocation() {
+
+        val locationClient =
+            LocationServices.getFusedLocationProviderClient(
+                requireContext()
+            )
+
+        locationClient.getCurrentLocation(
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            CancellationTokenSource().token
+        )
+            .addOnSuccessListener { location ->
+
+                if (location != null) {
+                    customerLatitude = location.latitude
+                    customerLongitude = location.longitude
+
+                    fetchWorkshops()
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        "Unable to determine your location.",
+                        Toast.LENGTH_LONG
+                    ).show()
+
+                    fetchWorkshops()
+                }
+            }
+            .addOnFailureListener { error ->
+
+                Toast.makeText(
+                    requireContext(),
+                    "Location error: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                fetchWorkshops()
+            }
+    }
+
+
+
 }

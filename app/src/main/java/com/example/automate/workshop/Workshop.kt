@@ -9,7 +9,7 @@ data class Workshop(
     val reviewCount: Int,
     val distance: String,
     val startingPrice: String,
-    val isOpen: Boolean,
+    val isOpen: Boolean?,
     val openingHours: String,
     val facilities: List<String>,
 
@@ -24,4 +24,3 @@ enum class WorkshopAction {
     CHAT,
     BOOKING
 }
-

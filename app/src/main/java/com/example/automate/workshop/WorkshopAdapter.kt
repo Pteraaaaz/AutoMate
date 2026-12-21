@@ -92,24 +92,37 @@ class WorkshopAdapter(
             txtName.text = workshop.name
             txtPrice.text = "Mulai dari ${workshop.startingPrice}"
 
-            txtRating.text =
-                "★ ${workshop.rating} (${workshop.reviewCount}) • ${workshop.distance}"
+            txtRating.text = if (workshop.rating > 0) {
+                "★ ${workshop.rating} • ${workshop.distance}"
+            } else {
+                "Belum ada rating • ${workshop.distance}"
+            }
 
-            txtStatus.text =
-                if (workshop.isOpen) "Buka" else "Tutup"
+            txtStatus.text = when (workshop.isOpen) {
+                true -> "Buka"
+                false -> "Tutup"
+                null -> "Status tidak tersedia"
+            }
 
-            txtStatus.setTextColor(
-                if (workshop.isOpen) {
-                    Color.rgb(22, 131, 68)
-                } else {
-                    Color.rgb(190, 40, 40)
-                }
-            )
+            when (workshop.isOpen) {
+                true -> txtStatus.setTextColor(Color.rgb(22, 131, 68))
+                false -> txtStatus.setTextColor(Color.rgb(190, 40, 40))
+                null -> txtStatus.setTextColor(Color.GRAY)
+            }
 
             txtHours.text = workshop.openingHours
 
-            txtFacilities.text =
-                workshop.facilities.joinToString(" • ")
+            txtFacilities.text = workshop.facilities.joinToString(" • ") {
+                when (it) {
+                    "ROUTINE" -> "Servis Rutin"
+                    "OIL_FILTER" -> "Oli & Filter"
+                    "BRAKES" -> "Rem & Ban"
+                    "ELECTRICAL" -> "AC & Listrik"
+                    "BODY_PAINT" -> "Body & Cat"
+                    "TUNE_UP" -> "Tune Up"
+                    else -> it.replace("_", " ")
+                }
+            }
 
             btnChat.visibility =
                 if (showChatButton) View.VISIBLE else View.GONE

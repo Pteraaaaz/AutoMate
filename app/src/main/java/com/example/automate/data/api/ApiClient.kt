@@ -77,11 +77,16 @@ object ApiClient {
         retrofit.create(CarApi::class.java)
     }
 
+<<<<<<< Updated upstream
     val chatApi: ChatApi by lazy {
         retrofit.create(ChatApi::class.java)
     }
 
     val bookingApi: BookingApi by lazy {
         retrofit.create(BookingApi::class.java)
+=======
+    val workshopApi: WorkshopApi by lazy {
+        retrofit.create(WorkshopApi::class.java)
+>>>>>>> Stashed changes
     }
 }

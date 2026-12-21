@@ -25,7 +25,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"http://192.168.0.165:3001/\""
+                "\"http://192.168.1.38:3001/\""
             )
         }
 
@@ -70,4 +70,5 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.okhttp.logging)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
