@@ -315,6 +315,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             when (destination) {
 
+                PromotionDestination.SCHEDULE -> {
+                    // Navigasi ke Schedule
+                }
+
                 PromotionDestination.TOWING -> {
                     parentFragmentManager.beginTransaction()
                         .replace(R.id.fragmentContainer, TowingFragment())
