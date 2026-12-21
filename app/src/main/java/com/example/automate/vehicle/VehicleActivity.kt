@@ -185,7 +185,7 @@ class VehicleActivity : AppCompatActivity() {
                 }
 
                 val updatedVehicle = Vehicle(
-                    id = vehicle?.id ?: "",
+                    id = vehicle?.id ?: 0,
                     brand = brand,
                     model = model,
                     year = year,

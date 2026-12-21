@@ -1,7 +1,7 @@
 package com.example.automate.vehicle
 
 data class Vehicle(
-    val id: String,
+    val id: Int,
     val brand: String,
     val model: String,
     val year: Int,
