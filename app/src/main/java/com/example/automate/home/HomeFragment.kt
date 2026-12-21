@@ -1,5 +1,8 @@
 package com.example.automate.home
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Bundle
@@ -150,18 +153,26 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         recyclerView.adapter = adapter
 
-        // Ambil semua reservasi dengan status mendatang
-        val upcomingReservations = ReservationRepository
-            .byTab(ReservationTab.UPCOMING)
-            .take(1)
+        // Tampilkan reservasi mendatang terdekat; datanya diperbarui dari server
+        fun renderUpcoming() {
+            val upcomingReservations = ReservationRepository
+                .byTab(ReservationTab.UPCOMING)
+                .take(1)
 
-        adapter.submit(upcomingReservations)
+            adapter.submit(upcomingReservations)
 
-        recyclerView.visibility =
-            if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
+            recyclerView.visibility =
+                if (upcomingReservations.isEmpty()) View.GONE else View.VISIBLE
 
-        emptySchedule.visibility =
-            if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+            emptySchedule.visibility =
+                if (upcomingReservations.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        renderUpcoming()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (ReservationRepository.refresh()) renderUpcoming()
+        }
 
         // Tombol Rincian
         view.findViewById<TextView>(R.id.btnScheduleDetails)
@@ -600,17 +611,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
 
                 WorkshopAction.CHAT -> {
-                    val conversationId = when (workshop.id) {
-                        1 -> ChatRepository.LIVE_CONVERSATION_ID
-                        3 -> 4
-                        else -> ChatRepository.createConversation(workshop)
-                    }
-
-                    startActivity(
-                        ChatActivity.newIntent(
-                            requireContext(),
-                            conversationId
-                        )
+                    ChatLauncher.open(
+                        requireContext(),
+                        viewLifecycleOwner.lifecycleScope,
+                        workshop.name
                     )
                 }
 

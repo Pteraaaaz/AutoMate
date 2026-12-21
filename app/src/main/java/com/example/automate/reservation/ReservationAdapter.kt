@@ -64,17 +64,15 @@ class ReservationAdapter(
 
         holder.image.setImageResource(item.imageRes)
         holder.status.text = statusLabel(item.status)
-        holder.date.text = if (inProgress) {
-            "Est. 11:45 WIB"
-        } else {
-            item.appointmentAt.format(dateFormat)
-        }
+        holder.date.text = item.appointmentAt.format(dateFormat)
         holder.workshop.text = item.workshopName
         holder.service.text = item.serviceName
         holder.plate.text = item.plateNumber
         holder.car.text = item.carName
 
-        holder.progressSection.visibility = if (inProgress) View.VISIBLE else View.GONE
+        // Progres belum ada di server, jadi hanya tampil jika nilainya ada
+        holder.progressSection.visibility =
+            if (inProgress && item.progress > 0) View.VISIBLE else View.GONE
         holder.mechanicSection.visibility = if (inProgress) View.VISIBLE else View.GONE
 
         if (inProgress) {
@@ -94,7 +92,8 @@ class ReservationAdapter(
                 holder.actionIcon.setImageResource(R.drawable.am_ic_cctv)
                 holder.action.setOnClickListener { onTrackClick(item) }
             }
-            item.conversationId != null -> {
+            item.status == ReservationStatus.PENDING ||
+                item.status == ReservationStatus.CONFIRMED -> {
                 holder.action.visibility = View.VISIBLE
                 holder.actionLabel.text = "Chat Bengkel"
                 holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
@@ -110,5 +109,6 @@ class ReservationAdapter(
         ReservationStatus.IN_PROGRESS -> "Sedang Dikerjakan"
         ReservationStatus.COMPLETED -> "Selesai"
         ReservationStatus.CANCELLED -> "Dibatalkan"
+        ReservationStatus.REJECTED -> "Ditolak"
     }
 }

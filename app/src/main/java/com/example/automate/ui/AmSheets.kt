@@ -11,10 +11,14 @@ import com.example.automate.chat.EstimateStatus
 import java.text.NumberFormat
 import java.util.Locale
 
-// Isi semua popup. Datanya masih dummy sampai backend tersedia.
+// Isi semua popup. Data chat berasal dari backend; data reservasi masih contoh.
 object AmSheets {
 
-    fun cost(context: Context, reservation: Reservation) {
+    fun cost(
+        context: Context,
+        reservation: Reservation,
+        onCancel: (() -> Unit)? = null
+    ) {
         val sheet = AmSheet(
             context, R.drawable.am_ic_cost, "Rincian Biaya",
             "${reservation.workshopName} • ${reservation.plateNumber}"
@@ -35,7 +39,7 @@ object AmSheets {
 
         var total = reservation.totalPrice
         extras.forEach {
-            val price = it.price.filter(Char::isDigit).toInt()
+            val price = it.amount
             total += price
             sheet.row(it.title, "Tambahan yang Anda setujui", rupiah(price))
         }
@@ -45,9 +49,14 @@ object AmSheets {
         } else {
             "Total Estimasi"
         }
-        sheet.total(label, rupiah(total))
-            .primary("Mengerti")
-            .show()
+        sheet.total(label, rupiah(total)).primary("Mengerti")
+
+        val cancellable = reservation.status == ReservationStatus.PENDING ||
+            reservation.status == ReservationStatus.CONFIRMED
+        if (onCancel != null && cancellable) {
+            sheet.secondary("Batalkan Reservasi", onCancel)
+        }
+        sheet.show()
     }
 
     fun call(context: Context, name: String, role: String) {
@@ -63,8 +72,8 @@ object AmSheets {
     fun towing(context: Context) {
         AmSheet(context, R.drawable.am_ic_tow, "Derek Darurat 24 Jam", "Periksa data sebelum meminta")
             .row("Lokasi jemput", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
-            .row("Kendaraan", "Honda HR-V ΓÇó B 1824 SM", icon = R.drawable.am_ic_car)
-            .row("Perkiraan tiba", "20ΓÇô30 menit", icon = R.drawable.am_ic_progress)
+            .row("Kendaraan", "Honda HR-V • B 1824 SM", icon = R.drawable.am_ic_car)
+            .row("Perkiraan tiba", "20–30 menit", icon = R.drawable.am_ic_progress)
             .primary("Minta Derek") { towingSent(context) }
             .secondary("Batal")
             .show()
@@ -80,7 +89,7 @@ object AmSheets {
     fun tracking(context: Context, reservation: Reservation) {
         AmSheet(
             context, R.drawable.am_ic_cctv, "Live CCTV & Posisi",
-            "${reservation.carName} ΓÇó ${reservation.plateNumber}"
+            "${reservation.carName} • ${reservation.plateNumber}"
         )
             .row("Kamera bengkel", "Siaran belum terhubung", icon = R.drawable.am_ic_cctv)
             .row("Posisi unit", reservation.workshopName, icon = R.drawable.am_ic_location)

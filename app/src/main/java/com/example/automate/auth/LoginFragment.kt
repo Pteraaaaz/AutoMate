@@ -36,11 +36,13 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        emailMode = savedInstanceState?.getBoolean("emailMode") ?: draft.emailMode
+        // Login memakai email dan kata sandi karena backend belum mendukung nomor ponsel
+        emailMode = true
         draft.phone = savedInstanceState?.getString("phone") ?: draft.phone
         draft.email = savedInstanceState?.getString("email") ?: draft.email
         val modes = view.findViewById<MaterialButtonToggleGroup>(R.id.login_mode)
-        modes.check(if (emailMode) R.id.mode_email else R.id.mode_phone)
+        modes.check(R.id.mode_email)
+        modes.visibility = View.GONE
         renderMode()
         input(R.id.login_password).setText(draft.password)
         val signup = "Belum punya akun AutoMate? Daftar Sekarang ›"
@@ -59,36 +61,16 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
         }
         view.findViewById<View>(R.id.to_register).setOnClickListener { host.open(RegisterFragment()) }
         view.findViewById<View>(R.id.login_submit).setOnClickListener {
+            val identity = validIdentity()
 
-            if (emailMode) {
+            val passwordValid = check(
+                R.id.login_password_box,
+                AuthValidation.password(value(R.id.login_password)),
+                "Kata sandi minimal 8 karakter."
+            )
 
-                val identity = validIdentity()
-
-                val passwordValid = check(
-                    R.id.login_password_box,
-                    AuthValidation.password(value(R.id.login_password)),
-                    "Kata sandi minimal 8 karakter."
-                )
-
-                if (identity && passwordValid) {
-                    loginWithEmail()
-                }
-
-            } else {
-
-                val phoneNumber = AuthValidation.phone(
-                    value(R.id.login_identity)
-                )
-
-                val identity = check(
-                    R.id.login_identity_box,
-                    phoneNumber != null,
-                    "Masukkan nomor Indonesia yang valid."
-                )
-
-                if (identity && phoneNumber != null) {
-                    otp(phoneNumber, "login")
-                }
+            if (identity && passwordValid) {
+                loginWithEmail()
             }
         }
     }

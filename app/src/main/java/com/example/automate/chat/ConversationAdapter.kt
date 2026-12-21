@@ -82,6 +82,10 @@ class ConversationAdapter(
         holder.tag.backgroundTintList = ContextCompat.getColorStateList(context, style.tagColor)
         holder.tag.setTextColor(ContextCompat.getColor(context, style.tagTextColor))
         holder.detail.text = item.detail
+        holder.tag.visibility = if (item.tag.isBlank()) View.GONE else View.VISIBLE
+        holder.detail.visibility = if (item.detail.isBlank()) View.GONE else View.VISIBLE
+        holder.itemView.findViewById<View>(R.id.txtConversationDot).visibility =
+            if (item.tag.isBlank() || item.detail.isBlank()) View.GONE else View.VISIBLE
 
         holder.unread.text = item.unread.toString()
         holder.unread.visibility = if (unread) View.VISIBLE else View.GONE

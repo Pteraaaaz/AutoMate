@@ -25,6 +25,8 @@ sealed class ChatMessage {
         val description: String,
         val note: String,
         val price: String,
-        var status: EstimateStatus = EstimateStatus.WAITING
+        val status: EstimateStatus = EstimateStatus.WAITING,
+        val id: Int = 0,
+        val amount: Int = 0
     ) : ChatMessage()
 }

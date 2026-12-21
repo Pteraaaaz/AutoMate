@@ -9,6 +9,9 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheet
@@ -18,6 +21,8 @@ import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
@@ -76,17 +81,26 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             }
         }
 
-        view.findViewById<View>(R.id.liveCard).setOnClickListener {
-            openChat(ChatRepository.LIVE_CONVERSATION_ID)
-        }
+        view.findViewById<View>(R.id.liveCard).setOnClickListener { openLive() }
 
         view.findViewById<TextView>(R.id.btnMarkAllRead).setOnClickListener {
-            ChatRepository.markAllRead()
-            render()
+            viewLifecycleOwner.lifecycleScope.launch {
+                ChatRepository.markAllRead()
+                render()
+            }
         }
 
-        view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener {
-            openChat(ChatRepository.LIVE_CONVERSATION_ID)
+        view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener { openLive() }
+
+        // Ambil data terbaru dari server selama halaman terlihat
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    ChatRepository.refreshConversations()
+                    render()
+                    delay(POLL_INTERVAL_MS)
+                }
+            }
         }
     }
 
@@ -106,6 +120,15 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         }
     }
 
+    private fun openLive() {
+        val live = ChatRepository.liveConversation()
+        if (live == null) {
+            showMessage("Belum ada servis yang sedang berjalan")
+        } else {
+            openChat(live.id)
+        }
+    }
+
     private fun openChat(conversationId: Int) {
         startActivity(ChatActivity.newIntent(requireContext(), conversationId))
     }
@@ -118,7 +141,7 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         chips.forEach { (filter, chip) ->
             sheet.row(
                 chip.second,
-                value = if (filter == selectedFilter) "Γ£ô" else null
+                value = if (filter == selectedFilter) "✓" else null
             ) {
                 selectedFilter = filter
                 render()
@@ -193,6 +216,7 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     }
 
     companion object {
+        private const val POLL_INTERVAL_MS = 5000L
         private val FILTERS_WITH_COUNT = setOf(
             ConversationFilter.ALL,
             ConversationFilter.ACTIVE_SERVICE,

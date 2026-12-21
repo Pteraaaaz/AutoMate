@@ -1,5 +1,7 @@
 package com.example.automate.workshop
 
+import com.example.automate.chat.ChatLauncher
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageButton
@@ -133,34 +135,7 @@ class WorkshopDetailActivity : AppCompatActivity() {
             R.id.btnChatWorkshop
         ).setOnClickListener {
 
-            val workshopId = intent.getIntExtra("workshop_id", -1)
-
-            val existingConversation =
-                ChatRepository.findByWorkshopId(workshopId)
-
-            val conversationId = existingConversation?.id
-                ?: ChatRepository.createConversation(
-                    Workshop(
-                        id = workshopId,
-                        name = workshopName,
-                        imageRes = intent.getIntExtra(
-                            "workshop_image",
-                            R.drawable.ic_towing
-                        ),
-                        tag = "",
-                        rating = 0.0,
-                        reviewCount = 0,
-                        distance = "",
-                        startingPrice = "",
-                        isOpen = true,
-                        openingHours = "",
-                        facilities = emptyList()
-                    )
-                )
-
-            startActivity(
-                ChatActivity.newIntent(this, conversationId)
-            )
+            ChatLauncher.open(this, lifecycleScope, workshopName)
         }
     }
 }

@@ -7,15 +7,23 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheets
 import com.example.automate.R
 import com.example.automate.chat.ChatActivity
+import com.example.automate.chat.ChatLauncher
+import com.example.automate.chat.ChatRepository
+import com.example.automate.ui.AmSheet
 import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
@@ -55,13 +63,23 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         }
 
         val adapter = ReservationAdapter(
-            onCostClick = { AmSheets.cost(requireContext(), it) },
+            onCostClick = { reservation ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    // Estimasi tambahan yang disetujui di chat ikut dihitung
+                    reservation.conversationId?.let { ChatRepository.loadMessages(it) }
+                    AmSheets.cost(requireContext(), reservation) { confirmCancel(reservation) }
+                }
+            },
             onChatClick = { reservation ->
                 val id = reservation.conversationId
                 if (id != null) {
                     startActivity(ChatActivity.newIntent(requireContext(), id))
                 } else {
-                    showMessage("Belum ada percakapan untuk reservasi ini")
+                    ChatLauncher.open(
+                        requireContext(),
+                        viewLifecycleOwner.lifecycleScope,
+                        reservation.workshopName
+                    )
                 }
             },
             onTrackClick = { AmSheets.tracking(requireContext(), it) },
@@ -153,6 +171,38 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         }
 
         render()
+
+        // Ambil data terbaru dari server selama halaman terlihat
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    ChatRepository.refreshConversations()
+                    ReservationRepository.refresh()
+                    render()
+                    delay(POLL_INTERVAL_MS)
+                }
+            }
+        }
+    }
+
+    private fun confirmCancel(reservation: Reservation) {
+        AmSheet(
+            requireContext(), R.drawable.am_ic_help,
+            "Batalkan reservasi?", "Reservasi yang dibatalkan tidak bisa dipulihkan"
+        )
+            .row(reservation.workshopName, reservation.serviceName)
+            .primary("Ya, Batalkan") {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    if (ReservationRepository.cancel(reservation.id)) {
+                        showMessage("Reservasi dibatalkan")
+                        refreshReservations?.invoke()
+                    } else {
+                        showMessage("Reservasi tidak bisa dibatalkan")
+                    }
+                }
+            }
+            .secondary("Tidak")
+            .show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -166,6 +216,7 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     companion object {
         private const val KEY_TAB = "selected_tab"
+        private const val POLL_INTERVAL_MS = 5000L
         private const val ARG_TAB = "initial_tab"
 
         fun newInstance(tab: String?): ReservasiFragment {

@@ -12,7 +12,11 @@ import android.text.style.UnderlineSpan
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.example.automate.R
+import com.example.automate.data.repository.AuthRepository
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.launch
 import com.google.android.material.checkbox.MaterialCheckBox
 
 class RegisterDraft : ViewModel() {
@@ -23,6 +27,7 @@ class RegisterDraft : ViewModel() {
 }
 
 class RegisterFragment : AuthFragment(R.layout.fragment_register) {
+    private val authRepository by lazy { AuthRepository() }
     private val draft get() = ViewModelProvider(requireActivity())[RegisterDraft::class.java]
     private var garageOpen = false
 
@@ -115,7 +120,54 @@ class RegisterFragment : AuthFragment(R.layout.fragment_register) {
 
             if (name && phone && email && password && agreed) {
                 saveDraft()
-                otp(draft.phone, "register")
+                registerAccount()
+            }
+        }
+    }
+
+    private fun registerAccount() {
+        val button = requireView().findViewById<MaterialButton>(R.id.register_submit)
+        val originalText = button.text
+
+        button.isEnabled = false
+        button.text = "Memproses..."
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                authRepository.register(
+                    name = draft.name,
+                    email = draft.email,
+                    password = draft.password,
+                    phoneNumber = draft.phone
+                )
+
+                // Data sementara dihapus, lalu pengguna diarahkan ke halaman login
+                draft.name = ""
+                draft.phone = ""
+                draft.email = ""
+                draft.password = ""
+                listOf(
+                    R.id.register_name,
+                    R.id.register_phone,
+                    R.id.register_email,
+                    R.id.register_password
+                ).forEach { input(it).setText("") }
+
+                host.login()
+                host.message(
+                    "Pendaftaran berhasil",
+                    "Akun Anda sudah dibuat. Silakan login dengan email dan kata sandi tadi."
+                )
+            } catch (exception: Exception) {
+                if (isAdded) {
+                    host.message(
+                        "Pendaftaran Gagal",
+                        exception.localizedMessage ?: "Tidak dapat membuat akun."
+                    )
+
+                    button.isEnabled = true
+                    button.text = originalText
+                }
             }
         }
     }
