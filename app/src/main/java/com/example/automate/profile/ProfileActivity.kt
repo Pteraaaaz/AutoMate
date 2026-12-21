@@ -1,5 +1,11 @@
 package com.example.automate.profile
 
+import android.text.InputType
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import com.example.automate.data.model.UserProfileResponse
+import com.example.automate.data.model.UpdateProfileRequest
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageButton
@@ -25,6 +31,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var imgProfile: ImageView
 
     private val profileRepository = ProfileRepository()
+    private var currentProfile: UserProfileResponse? = null
 
     private val imagePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -82,11 +89,16 @@ class ProfileActivity : AppCompatActivity() {
         loadProfileData()
 
         // Profile editing is temporarily disabled.
-        findViewById<MaterialButton>(R.id.btnEditProfile).apply {
-            isEnabled = false
-            text = "Edit Profil (Belum Tersedia)"
-        }
-
+        findViewById<MaterialButton>(R.id.btnEditProfile)
+            .setOnClickListener {
+                currentProfile?.let { profile ->
+                    showEditProfileDialog(profile)
+                } ?: Toast.makeText(
+                    this,
+                    "Data profil belum tersedia",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             finish()
         }
@@ -106,6 +118,7 @@ class ProfileActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val profile = profileRepository.getProfile()
+                currentProfile = profile
 
                 findViewById<TextView>(R.id.txtProfileName).text =
                     profile.name
@@ -143,6 +156,110 @@ class ProfileActivity : AppCompatActivity() {
             }
         }
     }
+
+
+    private fun showEditProfileDialog(profile: UserProfileResponse) {
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 0)
+        }
+
+        val nameInput = EditText(this).apply {
+            hint = "Nama lengkap"
+            setText(profile.name)
+            inputType = InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        }
+
+        val phoneInput = EditText(this).apply {
+            hint = "Nomor telepon"
+            setText(profile.phoneNumber.orEmpty())
+            inputType = InputType.TYPE_CLASS_PHONE
+        }
+
+        container.addView(nameInput)
+        container.addView(phoneInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("Edit Profil")
+            .setView(container)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Simpan", null)
+            .create()
+            .apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener {
+
+                            val name = nameInput.text.toString().trim()
+                            val phone = phoneInput.text.toString().trim()
+
+                            if (name.length < 2) {
+                                nameInput.error =
+                                    "Nama minimal 2 karakter"
+                                return@setOnClickListener
+                            }
+
+                            if (phone.isNotEmpty() &&
+                                phone.length < 7
+                            ) {
+                                phoneInput.error =
+                                    "Nomor telepon minimal 7 karakter"
+                                return@setOnClickListener
+                            }
+
+                            lifecycleScope.launch {
+                                try {
+                                    val updated =
+                                        profileRepository.updateProfile(
+                                            UpdateProfileRequest(
+                                                name = name,
+                                                phoneNumber =
+                                                    phone.ifBlank { null }
+                                            )
+                                        )
+
+                                    currentProfile = updated
+
+
+                                    findViewById<TextView>(R.id.txtProfileName)?.text =
+                                        updated.name
+
+                                    findViewById<TextView>(R.id.txtFullName)?.text =
+                                        updated.name
+
+                                    findViewById<TextView>(R.id.txtPhone)?.text =
+                                        updated.phoneNumber
+                                            ?.takeIf { it.isNotBlank() }
+                                            ?: "Belum diatur"
+
+
+                                    Toast.makeText(
+                                        this@ProfileActivity,
+                                        "Profil berhasil diperbarui",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    dismiss()
+
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        this@ProfileActivity,
+                                        "Gagal memperbarui profil: " +
+                                                (e.message ?: "Unknown error"),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+
+                                    e.printStackTrace()
+                                }
+                            }
+                        }
+                }
+            }
+            .show()
+    }
+
 
     private fun confirmLogout() {
         AlertDialog.Builder(this)

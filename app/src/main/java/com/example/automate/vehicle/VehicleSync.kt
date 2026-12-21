@@ -14,14 +14,14 @@ object VehicleSync {
 
     private fun norm(plate: String) = plate.replace(" ", "").uppercase()
 
-    private fun request(v: Vehicle, transmission: String, fuelType: String) = CreateCarRequest(
+    private fun request(v: Vehicle) = CreateCarRequest(
         brand = v.brand,
         model = v.model,
-        year = v.year ,
+        year = v.year,
         licensePlate = v.plateNumber,
-        color = "Black",
-        transmission = transmission,
-        fuelType = fuelType
+        color = v.color,
+        transmission = v.transmission,
+        fuelType = v.fuelType
     )
 
     // Ambil daftar kendaraan dari server dan gantikan salinan di HP. true jika berhasil.
@@ -33,12 +33,10 @@ object VehicleSync {
         // Kendaraan lama yang baru ada di HP dikirim ke server
         val serverPlates = cars.map { norm(it.licensePlate) }.toSet()
         var all = cars
-        local.filter {
-            norm(it.plateNumber) !in serverPlates
-        }
-            .forEach { v ->
-                runCatching { repo.createCar(request(v, "AUTOMATIC", "GAS")) }
-                    .getOrNull()?.let { all = all + it }
+        local.filter { norm(it.plateNumber) !in serverPlates }
+            .forEach { vehicle ->
+                val createdCar = repo.createCar(request(vehicle))
+                all = all + createdCar
             }
 
         val colorByPlate = local.associate { norm(it.plateNumber) to it.color }
@@ -58,7 +56,7 @@ object VehicleSync {
             context,
             list,
             activePlate?.let { p ->
-                list.firstOrNull { norm(it.plateNumber) == p }?.id?.toString()
+                list.firstOrNull { norm(it.plateNumber) == p }?.id
             }
         )
         true
@@ -68,7 +66,7 @@ object VehicleSync {
 
     // Hasil: null jika berhasil, atau pesan kesalahan
     suspend fun add(context: Context, vehicle: Vehicle): String? = try {
-        repo.createCar(request(vehicle, "AUTOMATIC", "GAS"))
+        repo.createCar(request(vehicle))
         VehicleStorage.addVehicle(context, vehicle)
         pull(context)
         null
@@ -78,15 +76,11 @@ object VehicleSync {
 
     suspend fun update(context: Context, vehicle: Vehicle): String? = try {
         val id = vehicle.id
+
         if (id <= 0) {
-            repo.createCar(request(vehicle, "AUTOMATIC", "GAS"))
+            repo.createCar(request(vehicle))
         } else {
-            // Pertahankan jenis transmisi dan bahan bakar yang sudah tersimpan di server
-            val existing = repo.getMyCars().firstOrNull { it.id == id }
-            repo.updateCar(
-                id,
-                request(vehicle, existing?.transmission ?: "AUTOMATIC", existing?.fuelType ?: "GAS")
-            )
+            repo.updateCar(id, request(vehicle))
         }
         VehicleStorage.updateVehicle(context, vehicle)
         pull(context)

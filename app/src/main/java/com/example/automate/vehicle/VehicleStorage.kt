@@ -166,14 +166,23 @@ object VehicleStorage {
     }
 
     // Mengganti seluruh daftar dengan data dari server; kendaraan aktif dipertahankan bila masih ada
-    fun replaceAll(context: Context, vehicles: List<Vehicle>, activeId: String?) {
+
+    fun replaceAll(
+        context: Context,
+        vehicles: List<Vehicle>,
+        activeId: Int?
+    ) {
         saveVehicles(context, vehicles)
+
         val keep = activeId ?: getActiveVehicleId(context)
+
         setActiveVehicle(
             context,
-            vehicles.firstOrNull { it.id == keep }?.id ?: vehicles.firstOrNull()?.id
+            vehicles.firstOrNull { it.id == keep }?.id
+                ?: vehicles.firstOrNull()?.id
         )
     }
+
     private fun generateLocalId(vehicles: List<Vehicle>): Int {
         val smallestNegativeId = vehicles
             .map { it.id }
