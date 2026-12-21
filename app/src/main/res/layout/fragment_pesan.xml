@@ -36,7 +36,7 @@
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:src="@drawable/am_ic_search"
+                        android:src="@drawable/ic_search"
                         android:importantForAccessibility="no" />
                     <EditText
                         android:layout_width="0dp"
@@ -155,7 +155,7 @@
                             <ImageView
                                 android:layout_width="28dp"
                                 android:layout_height="28dp"
-                                android:src="@drawable/am_ic_car"
+                                android:src="@drawable/ic_car"
                                 android:scaleType="center"
                                 android:importantForAccessibility="no"
                                 android:background="@drawable/am_round_8"

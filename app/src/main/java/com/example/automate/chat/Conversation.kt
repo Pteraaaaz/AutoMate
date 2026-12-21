@@ -55,6 +55,11 @@ data class Conversation(
     val isSupport: Boolean = false,
     // Percakapan servis yang sedang berjalan tampil di kartu atas, bukan di daftar
     val isLive: Boolean = false,
+<<<<<<< HEAD
     val workshopId: Int = 0,
     val hasPendingEstimate: Boolean = false
+=======
+    // Identitas pemilik percakapan dari sisi Mitra
+    val partnerId: String? = null
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 )

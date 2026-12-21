@@ -31,6 +31,10 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     private var refreshReservations: (() -> Unit)? = null
 
+
+    private val mitraPartnerId: String?
+        get() = arguments?.getString(ARG_PARTNER_ID)
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -85,6 +89,40 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             onTrackClick = { AmSheets.tracking(requireContext(), it) },
             onCallClick = {
                 AmSheets.call(requireContext(), "Montir", it.workshopName)
+            },
+            isMitra = mitraPartnerId != null,
+            onMitraAction = { reservation ->
+
+                val nextStatus = when (reservation.status) {
+                    ReservationStatus.CONFIRMED ->
+                        ReservationStatus.IN_PROGRESS
+
+                    ReservationStatus.IN_PROGRESS ->
+                        ReservationStatus.COMPLETED
+
+                    else -> null
+                }
+
+                if (nextStatus != null) {
+                    val updated = ReservationRepository.updateStatus(
+                        reservation.id,
+                        nextStatus
+                    )
+
+                    if (updated) {
+                        showMessage(
+                            if (nextStatus == ReservationStatus.IN_PROGRESS) {
+                                "Pengerjaan dimulai"
+                            } else {
+                                "Reservasi selesai"
+                            }
+                        )
+                        refreshReservations?.invoke()
+                    }
+                }
+            },
+            onDetailClick = { reservation ->
+                AmSheets.reservationDetail(requireContext(), reservation)
             }
         )
 
@@ -143,12 +181,28 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
                 )
 
                 val count = tabView.findViewById<TextView>(countId)
-                count.text = ReservationRepository.byTab(tab).size.toString()
+                val countValue = if (mitraPartnerId != null) {
+                    ReservationRepository.byTabForPartner(
+                        mitraPartnerId!!,
+                        tab
+                    ).size
+                } else {
+                    ReservationRepository.byTab(tab).size
+                }
+
+                count.text = countValue.toString()
                 count.backgroundTintList =
                     colorList(if (active) R.color.am_orange else R.color.am_blue_track)
             }
 
-            val items = ReservationRepository.byTab(selectedTab)
+            val items = if (mitraPartnerId != null) {
+                ReservationRepository.byTabForPartner(
+                    mitraPartnerId!!,
+                    selectedTab
+                )
+            } else {
+                ReservationRepository.byTab(selectedTab)
+            }
             adapter.submit(items)
             empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         }
@@ -219,10 +273,19 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         private const val POLL_INTERVAL_MS = 5000L
         private const val ARG_TAB = "initial_tab"
 
+        private const val ARG_PARTNER_ID = "partner_id"
         fun newInstance(tab: String?): ReservasiFragment {
             return ReservasiFragment().apply {
                 arguments = Bundle().apply {
                     putString("initial_tab", tab)
+                }
+            }
+        }
+
+        fun newMitraInstance(partnerId: String): ReservasiFragment {
+            return ReservasiFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_PARTNER_ID, partnerId)
                 }
             }
         }

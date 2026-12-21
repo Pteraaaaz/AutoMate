@@ -18,15 +18,14 @@
         <!-- Perry: Authentication sebagai Launcher -->
         <activity
             android:name=".auth.AuthActivity"
-            android:theme="@style/Theme.AutoMate.Auth"
             android:exported="true"
+            android:theme="@style/Theme.AutoMate.Auth"
             android:windowSoftInputMode="adjustResize">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
         <!-- Main Dashboard -->
@@ -34,7 +33,6 @@
             android:name=".home.MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
         <activity
             android:name=".schedule.ScheduleActivity"
             android:exported="false" />
@@ -56,28 +54,39 @@
             android:name=".profile.ProfileActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
         <activity
             android:name=".vehicle.VehicleActivity"
             android:exported="false"
             android:theme="@style/Theme.AutoMate"
             android:windowSoftInputMode="adjustResize" />
-
         <activity
             android:name=".notification.NotificationActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
         <activity
             android:name=".booking.BookingActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
         <activity
             android:name=".towing.TowingDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
+        <activity
+            android:name=".mitra.MitraMainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.AccountTypeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.MitraTypeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.MitraLoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

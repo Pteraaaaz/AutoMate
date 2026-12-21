@@ -1,63 +1,31 @@
+
 package com.example.automate.data.repository
 
 import com.example.automate.data.api.ApiClient
 import com.example.automate.data.model.AuthResponse
-import com.example.automate.data.model.FirebaseLoginRequest
-import com.example.automate.data.model.FirebaseRegisterRequest
-import com.google.firebase.auth.FirebaseAuth
-import com.google.android.gms.tasks.Task
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import com.example.automate.data.model.LoginRequest
 import com.example.automate.data.model.RegisterRequest
+<<<<<<< HEAD
 import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
+=======
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 
-class AuthRepository(
-    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
-) {
+class AuthRepository {
 
-    private suspend fun getFirebaseIdToken(): String {
-        val user = firebaseAuth.currentUser
-            ?: throw IllegalStateException("No authenticated Firebase user")
-
-        return user.getIdToken(true).await().token
-            ?: throw IllegalStateException("Failed to obtain Firebase ID token")
-    }
-
-    suspend fun loginWithFirebase(): AuthResponse {
-        val idToken = getFirebaseIdToken()
-
-        val response = ApiClient.authApi.loginWithFirebase(
-            FirebaseLoginRequest(idToken)
-        )
-
-        if (!response.isSuccessful) {
-            throw Exception(
-                response.errorBody()?.string()
-                    ?: "Login failed: ${response.code()}"
-            )
-        }
-
-        return response.body()
-            ?: throw Exception("Empty login response")
-    }
-
-    suspend fun registerWithFirebase(
+    suspend fun register(
         name: String,
         email: String,
-        password: String
+        password: String,
+        phoneNumber: String
     ) {
-        val idToken = getFirebaseIdToken()
-
-        val response = ApiClient.authApi.registerWithFirebase(
-            FirebaseRegisterRequest(
+        val response = ApiClient.authApi.register(
+            RegisterRequest(
                 name = name,
                 email = email,
                 password = password,
-                idToken = idToken
+                phoneNumber = phoneNumber
             )
         )
 
@@ -69,25 +37,11 @@ class AuthRepository(
         }
     }
 
-    private suspend fun <T> Task<T>.await(): T =
-        suspendCancellableCoroutine { continuation ->
-            addOnCompleteListener { task ->
-                if (!continuation.isActive) return@addOnCompleteListener
-
-                if (task.isSuccessful) {
-                    continuation.resume(task.result)
-                } else {
-                    continuation.resumeWithException(
-                        task.exception ?: Exception("Firebase operation failed")
-                    )
-                }
-            }
-        }
-    
-    suspend fun loginWithEmail(
+    suspend fun login(
         email: String,
         password: String
     ): AuthResponse {
+<<<<<<< HEAD
 
         val response = try {
             ApiClient.authApi.loginWithEmail(
@@ -95,6 +49,12 @@ class AuthRepository(
                     email = email,
                     password = password
                 )
+=======
+        val response = ApiClient.authApi.loginWithEmail(
+            LoginRequest(
+                email = email,
+                password = password
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
             )
         } catch (exception: IOException) {
             throw Exception(NETWORK_ERROR)
@@ -109,6 +69,7 @@ class AuthRepository(
         return response.body()
             ?: throw Exception("Respons login kosong dari server.")
     }
+<<<<<<< HEAD
 
     // Mendaftarkan akun baru ke backend (tanpa OTP)
     suspend fun register(
@@ -157,4 +118,6 @@ class AuthRepository(
         const val NETWORK_ERROR =
             "Tidak dapat terhubung ke server. Pastikan backend menyala dan alamat di ApiClient.kt sudah benar."
     }
+=======
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 }

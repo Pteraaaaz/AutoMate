@@ -15,7 +15,10 @@ class ReservationAdapter(
     private val onCostClick: (Reservation) -> Unit,
     private val onChatClick: (Reservation) -> Unit,
     private val onTrackClick: (Reservation) -> Unit,
-    private val onCallClick: (Reservation) -> Unit
+    private val onCallClick: (Reservation) -> Unit,
+    private val isMitra: Boolean = false,
+    private val onMitraAction: (Reservation) -> Unit = {},
+    private val onDetailClick: (Reservation) -> Unit = {}
 ) : RecyclerView.Adapter<ReservationAdapter.ReservationViewHolder>() {
 
     private var reservations: List<Reservation> = emptyList()
@@ -48,6 +51,8 @@ class ReservationAdapter(
         val action: View = view.findViewById(R.id.btnReservationAction)
         val actionLabel: TextView = view.findViewById(R.id.txtActionLabel)
         val actionIcon: ImageView = view.findViewById(R.id.imgActionIcon)
+        val customer: TextView =
+            view.findViewById(R.id.txtReservationCustomer)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReservationViewHolder {
@@ -60,13 +65,36 @@ class ReservationAdapter(
 
     override fun onBindViewHolder(holder: ReservationViewHolder, position: Int) {
         val item = reservations[position]
+        holder.itemView.setOnClickListener {
+            if (isMitra) {
+                onDetailClick(item)
+            }
+        }
         val inProgress = item.status == ReservationStatus.IN_PROGRESS
 
         holder.image.setImageResource(item.imageRes)
         holder.status.text = statusLabel(item.status)
+<<<<<<< HEAD
         holder.date.text = item.appointmentAt.format(dateFormat)
         holder.workshop.text = item.workshopName
+=======
+        holder.date.text = if (inProgress) {
+            "Est. 11:45 WIB"
+        } else {
+            item.appointmentAt.format(dateFormat)
+        }
+        holder.workshop.text = if (isMitra) {
+            item.customerName
+        } else {
+            item.workshopName
+        }
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
         holder.service.text = item.serviceName
+        holder.customer.visibility = View.GONE
+
+        if (isMitra) {
+            holder.customer.text = "Customer: ${item.customerName}"
+        }
         holder.plate.text = item.plateNumber
         holder.car.text = item.carName
 
@@ -83,6 +111,36 @@ class ReservationAdapter(
         holder.cost.setOnClickListener { onCostClick(item) }
         holder.mechanicChat.setOnClickListener { onChatClick(item) }
         holder.mechanicCall.setOnClickListener { onCallClick(item) }
+
+        if (isMitra) {
+            holder.mechanicSection.visibility = View.GONE
+            holder.progressSection.visibility =
+                if (inProgress) View.VISIBLE else View.GONE
+
+            holder.action.visibility = View.VISIBLE
+
+            when (item.status) {
+                ReservationStatus.CONFIRMED -> {
+                    holder.actionLabel.text = "Mulai Pengerjaan"
+                    holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
+                }
+
+                ReservationStatus.IN_PROGRESS -> {
+                    holder.actionLabel.text = "Selesaikan Pengerjaan"
+                    holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
+                }
+
+                else -> {
+                    holder.action.visibility = View.GONE
+                }
+            }
+
+            holder.action.setOnClickListener {
+                onMitraAction(item)
+            }
+
+            return
+        }
 
         // Tombol kanan: lacak posisi saat dikerjakan, chat untuk jadwal mendatang
         when {

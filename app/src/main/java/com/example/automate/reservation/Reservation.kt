@@ -39,7 +39,13 @@ data class Reservation(
     val progress: Int = 0,
     val conversationId: Int? = null,
     val notes: String? = null,
+<<<<<<< HEAD
     val workshopId: Int = 0
+=======
+    val partnerId: String? = null,
+    val customerName: String = "Customer AutoMate"
+>>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 ) {
-    val totalPrice: Int get() = costItems.sumOf { it.price }
+    val totalPrice: Int
+        get() = costItems.sumOf { it.price }
 }

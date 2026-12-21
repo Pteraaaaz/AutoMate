@@ -24,16 +24,3 @@ object AuthValidation {
     }
     fun mask(phone: String) = phone.take(3) + " •••• ••• " + phone.takeLast(3)
 }
-
-/** Local demo only; a production service must issue and verify codes on the server. */
-object DemoOtp {
-    const val LENGTH = 6
-    const val VALIDITY_MS = 300_000L
-    const val RESEND_MS = 30_000L
-    fun error(code: String, expiresAt: Long, now: Long): String? = when {
-        now >= expiresAt -> "Kode kedaluwarsa. Silakan kirim ulang kode."
-        !code.matches(Regex("[0-9]{$LENGTH}")) -> "Masukkan kode lengkap 6 digit."
-        code != "123456" -> "Kode salah. Periksa kembali kode Anda."
-        else -> null
-    }
-}

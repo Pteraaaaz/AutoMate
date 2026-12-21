@@ -163,7 +163,7 @@
                 <ImageView
                     android:layout_width="30dp"
                     android:layout_height="30dp"
-                    android:src="@drawable/am_ic_car_small"
+                    android:src="@drawable/ic_car_small"
                     android:scaleType="center"
                     android:importantForAccessibility="no"
                     android:background="@drawable/am_round_8"

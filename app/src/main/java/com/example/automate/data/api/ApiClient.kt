@@ -1,3 +1,4 @@
+
 package com.example.automate.data.api
 
 import android.content.Context
@@ -13,9 +14,6 @@ object ApiClient {
     @Volatile
     private var sessionManager: SessionManager? = null
 
-    /**
-     * Must be called before accessing any API service.
-     */
     fun initialize(context: Context) {
         if (sessionManager == null) {
             synchronized(this) {
