@@ -44,6 +44,7 @@ import com.example.automate.workshop.WorkshopAdapter
 import com.example.automate.workshop.WorkshopDetailActivity
 import com.example.automate.reservation.ReservasiFragment
 import com.example.automate.fragments.WorkshopFragment
+import com.example.automate.fragments.TowingFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
