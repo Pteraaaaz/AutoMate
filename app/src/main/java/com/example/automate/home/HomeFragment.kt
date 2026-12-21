@@ -315,8 +315,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             when (destination) {
 
-                PromotionDestination.SCHEDULE -> {
-                    // Navigasi ke halaman jadwal
+                PromotionDestination.TOWING -> {
+                    parentFragmentManager.beginTransaction()
+                        .replace(R.id.fragmentContainer, TowingFragment())
+                        .commit()
+
+                    requireActivity()
+                        .findViewById<BottomNavigationView>(
+                            R.id.bottomNavigation
+                        )
+                        .selectedItemId = R.id.nav_workshop
                 }
 
                 PromotionDestination.WORKSHOP -> {
