@@ -114,6 +114,28 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
                     onReject = { changeStatus(reservation, ReservationStatus.REJECTED) },
                     onChat = { openCustomerChat(reservation) }
                 )
+            },
+            onCustomerDetailClick = { reservation ->
+                AmSheets.customerReservationDetail(
+                    context = requireContext(),
+                    reservation = reservation,
+                    onCancel = {
+                        confirmCancel(reservation)
+                    },
+                    onChat = {
+                        val id = reservation.conversationId
+
+                        if (id != null) {
+                            startActivity(ChatActivity.newIntent(requireContext(), id))
+                        } else {
+                            ChatLauncher.open(
+                                requireContext(),
+                                viewLifecycleOwner.lifecycleScope,
+                                reservation.workshopName
+                            )
+                        }
+                    }
+                )
             }
         )
 

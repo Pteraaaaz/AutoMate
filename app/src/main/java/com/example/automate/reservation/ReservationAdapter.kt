@@ -18,7 +18,8 @@ class ReservationAdapter(
     private val onCallClick: (Reservation) -> Unit,
     private val isMitra: Boolean = false,
     private val onMitraAction: (Reservation) -> Unit = {},
-    private val onDetailClick: (Reservation) -> Unit = {}
+    private val onDetailClick: (Reservation) -> Unit = {},
+    private val onCustomerDetailClick: (Reservation) -> Unit = {}
 ) : RecyclerView.Adapter<ReservationAdapter.ReservationViewHolder>() {
 
     private var reservations: List<Reservation> = emptyList()
@@ -68,6 +69,8 @@ class ReservationAdapter(
         holder.itemView.setOnClickListener {
             if (isMitra) {
                 onDetailClick(item)
+            } else {
+                onCustomerDetailClick(item)
             }
         }
         val inProgress = item.status == ReservationStatus.IN_PROGRESS

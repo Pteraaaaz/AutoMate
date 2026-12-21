@@ -119,6 +119,83 @@ object AmSheets {
         sheet.show()
     }
 
+    fun customerReservationDetail(
+        context: Context,
+        reservation: Reservation,
+        onCancel: (() -> Unit)? = null,
+        onChat: (() -> Unit)? = null
+    ) {
+        val dateFormat = java.time.format.DateTimeFormatter.ofPattern(
+            "dd MMMM yyyy, HH:mm",
+            Locale.forLanguageTag("id-ID")
+        )
+
+        val statusLabel = when (reservation.status) {
+            ReservationStatus.PENDING -> "Menunggu Konfirmasi"
+            ReservationStatus.CONFIRMED -> "Terkonfirmasi"
+            ReservationStatus.IN_PROGRESS -> "Sedang Dikerjakan"
+            ReservationStatus.COMPLETED -> "Selesai"
+            ReservationStatus.CANCELLED -> "Dibatalkan"
+            ReservationStatus.REJECTED -> "Ditolak"
+        }
+
+        val sheet = AmSheet(
+            context,
+            R.drawable.am_ic_cost,
+            "Detail Reservasi",
+            "Reservasi #${reservation.id}"
+        )
+
+        sheet.row("Status", statusLabel)
+            .row("Bengkel", reservation.workshopName)
+            .row("Kendaraan", reservation.carName)
+            .row("Nomor Polisi", reservation.plateNumber)
+            .row("Layanan", reservation.serviceName)
+            .row("Tanggal & Waktu", reservation.appointmentAt.format(dateFormat))
+
+        reservation.notes?.takeIf { it.isNotBlank() }?.let {
+            sheet.row("Catatan", it)
+        }
+
+        reservation.costItems.forEach {
+            sheet.row(it.name, it.note, rupiah(it.price))
+        }
+
+        val total = if (reservation.status == ReservationStatus.COMPLETED) {
+            reservation.serverTotal ?: reservation.totalPrice
+        } else {
+            reservation.totalPrice
+        }
+
+        val totalLabel = if (reservation.status == ReservationStatus.COMPLETED) {
+            "Total Biaya"
+        } else {
+            "Total Estimasi"
+        }
+
+        sheet.total(totalLabel, rupiah(total))
+            .primary("Mengerti")
+
+        if (onChat != null &&
+            reservation.status in setOf(
+                ReservationStatus.PENDING,
+                ReservationStatus.CONFIRMED,
+                ReservationStatus.IN_PROGRESS
+            )
+        ) {
+            sheet.secondary("Chat Bengkel", onChat)
+        }
+
+        val cancellable = reservation.status == ReservationStatus.PENDING ||
+                reservation.status == ReservationStatus.CONFIRMED
+
+        if (onCancel != null && cancellable) {
+            sheet.secondary("Batalkan Reservasi", onCancel)
+        }
+
+        sheet.show()
+    }
+
     fun call(context: Context, name: String, role: String) {
         AmSheet(context, R.drawable.am_ic_call, "Hubungi $name", role)
             .row("Panggilan suara", "Lewat aplikasi AutoMate", icon = R.drawable.am_ic_call)
