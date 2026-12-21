@@ -13,6 +13,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.R
 import com.example.automate.adapters.VehicleAdapter
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 
 class VehicleActivity : AppCompatActivity() {
 
@@ -96,11 +98,46 @@ class VehicleActivity : AppCompatActivity() {
             }
         }
 
+        fun createSpinner(options: Array<String>, selected: String): Spinner {
+            val spinner = Spinner(this)
+            val adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_item,
+                options
+            )
+
+            adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+            )
+
+            spinner.adapter = adapter
+            spinner.setSelection(options.indexOf(selected).coerceAtLeast(0))
+
+            container.addView(spinner)
+            return spinner
+        }
+
+        val transmissionOptions = arrayOf("MANUAL", "AUTOMATIC")
+        val fuelOptions = arrayOf("GAS", "DIESEL", "ELECTRIC", "HYBRID")
+
         val edtBrand = createInput("Merek kendaraan", vehicle?.brand ?: "")
         val edtModel = createInput("Model kendaraan", vehicle?.model ?: "")
-        val edtYear = createInput("Tahun kendaraan", vehicle?.year ?: "")
+        val edtYear = createInput(
+            "Tahun kendaraan",
+            vehicle?.year?.toString() ?: ""
+        )
         val edtPlate = createInput("Nomor plat", vehicle?.plateNumber ?: "")
         val edtColor = createInput("Warna kendaraan", vehicle?.color ?: "")
+
+        val spnTransmission = createSpinner(
+            transmissionOptions,
+            vehicle?.transmission ?: "AUTOMATIC"
+        )
+
+        val spnFuel = createSpinner(
+            fuelOptions,
+            vehicle?.fuelType ?: "GAS"
+        )
 
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (isEdit) "Edit Kendaraan" else "Tambah Kendaraan")
@@ -113,27 +150,32 @@ class VehicleActivity : AppCompatActivity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val brand = edtBrand.text.toString().trim()
                 val model = edtModel.text.toString().trim()
-                val year = edtYear.text.toString().trim()
+                val year = edtYear.text.toString().trim().toIntOrNull()
                 val plate = edtPlate.text.toString().trim()
                 val color = edtColor.text.toString().trim()
+                val transmission = transmissionOptions[spnTransmission.selectedItemPosition]
+                val fuelType = fuelOptions[spnFuel.selectedItemPosition]
 
                 if (
                     brand.isEmpty() ||
                     model.isEmpty() ||
-                    year.isEmpty() ||
+                    year == null ||
                     plate.isEmpty() ||
                     color.isEmpty()
                 ) {
                     Toast.makeText(
                         this,
-                        "Semua kolom harus diisi",
+                        "Semua kolom harus diisi dengan benar",
                         Toast.LENGTH_SHORT
                     ).show()
                     return@setOnClickListener
                 }
 
-                if (!year.matches(Regex("\\d{4}"))) {
-                    edtYear.error = "Tahun harus terdiri dari 4 angka"
+                val currentYear = java.util.Calendar.getInstance()
+                    .get(java.util.Calendar.YEAR)
+
+                if (year !in 1900..(currentYear + 1)) {
+                    edtYear.error = "Tahun kendaraan tidak valid"
                     return@setOnClickListener
                 }
 
@@ -148,7 +190,9 @@ class VehicleActivity : AppCompatActivity() {
                     model = model,
                     year = year,
                     plateNumber = plate.uppercase(),
-                    color = color
+                    color = color,
+                    transmission = transmission,
+                    fuelType = fuelType
                 )
 
                 if (isEdit) {

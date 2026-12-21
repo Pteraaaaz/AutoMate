@@ -10,7 +10,6 @@ object VehicleStorage {
     private const val PREF_NAME = "automate_vehicles"
     private const val KEY_VEHICLES = "vehicles"
     private const val KEY_ACTIVE_VEHICLE = "active_vehicle"
-
     private const val KEY_INITIALIZED = "vehicles_initialized"
 
     private fun prefs(context: Context) =
@@ -27,15 +26,19 @@ object VehicleStorage {
 
             for (i in 0 until array.length()) {
                 val item = array.getJSONObject(i)
+                val year = item.get("year").toString().toIntOrNull()
+                    ?: continue
 
                 result.add(
                     Vehicle(
                         id = item.getString("id"),
                         brand = item.getString("brand"),
                         model = item.getString("model"),
-                        year = item.getString("year"),
+                        year = year,
                         plateNumber = item.getString("plateNumber"),
-                        color = item.getString("color")
+                        color = item.optString("color", ""),
+                        transmission = item.optString("transmission", "AUTOMATIC"),
+                        fuelType = item.optString("fuelType", "GAS")
                     )
                 )
             }
@@ -60,6 +63,8 @@ object VehicleStorage {
                 put("year", vehicle.year)
                 put("plateNumber", vehicle.plateNumber)
                 put("color", vehicle.color)
+                put("transmission", vehicle.transmission)
+                put("fuelType", vehicle.fuelType)
             }
 
             array.put(item)
@@ -133,10 +138,7 @@ object VehicleStorage {
     }
 
     fun initialize(context: Context) {
-        val preferences = context.getSharedPreferences(
-            "automate_vehicles",
-            Context.MODE_PRIVATE
-        )
+        val preferences = prefs(context)
 
         if (!preferences.getBoolean(KEY_INITIALIZED, false)) {
             if (getVehicles(context).isEmpty()) {
@@ -146,9 +148,11 @@ object VehicleStorage {
                         id = "",
                         brand = "Honda",
                         model = "HR-V",
-                        year = "2022",
+                        year = 2022,
                         plateNumber = "B 1824 SM",
-                        color = "Putih Mutiara"
+                        color = "Putih Mutiara",
+                        transmission = "AUTOMATIC",
+                        fuelType = "GAS"
                     )
                 )
             }
