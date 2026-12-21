@@ -18,7 +18,6 @@ import com.example.automate.auth.AuthActivity
 import com.example.automate.core.SessionManager
 import com.example.automate.data.repository.ProfileRepository
 import com.google.android.material.button.MaterialButton
-import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 class ProfileActivity : AppCompatActivity() {
@@ -154,9 +153,6 @@ class ProfileActivity : AppCompatActivity() {
 
                 // Clear backend JWT session.
                 SessionManager(this).logout()
-
-                // Clear Firebase authentication session.
-                FirebaseAuth.getInstance().signOut()
 
                 val intent = Intent(
                     this,
