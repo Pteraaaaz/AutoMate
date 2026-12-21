@@ -289,15 +289,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val promotions = listOf(
             Promotion(
                 R.drawable.promo_1,
-                PromotionDestination.SCHEDULE
-            ),
-            Promotion(
-                R.drawable.promo_2,
                 PromotionDestination.WORKSHOP
             ),
             Promotion(
+                R.drawable.promo_2,
+                PromotionDestination.TOWING
+            ),
+            Promotion(
                 R.drawable.promo_3,
-                PromotionDestination.SCHEDULE
+                null
             )
         )
 
