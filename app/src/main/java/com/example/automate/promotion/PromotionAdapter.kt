@@ -24,9 +24,14 @@ class PromotionAdapter(
             onPromotionClick: (PromotionDestination) -> Unit
         ) {
             image.setImageResource(promotion.imageRes)
-
-            itemView.setOnClickListener {
-                onPromotionClick(promotion.destination)
+        
+            if (promotion.destination != null) {
+                itemView.setOnClickListener {
+                    onPromotionClick(promotion.destination)
+                }
+            } else {
+                itemView.setOnClickListener(null)
+                itemView.isClickable = false
             }
         }
     }
