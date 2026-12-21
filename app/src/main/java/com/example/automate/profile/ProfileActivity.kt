@@ -2,12 +2,8 @@ package com.example.automate.profile
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.util.Patterns
-import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -16,15 +12,20 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.automate.R
-import com.example.automate.core.SessionManager
 import com.example.automate.auth.AuthActivity
+import com.example.automate.core.SessionManager
+import com.example.automate.data.repository.ProfileRepository
 import com.google.android.material.button.MaterialButton
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.launch
 
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var imgProfile: ImageView
 
+    private val profileRepository = ProfileRepository()
 
     private val imagePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -40,10 +41,14 @@ class ProfileActivity : AppCompatActivity() {
 
                 } catch (e: SecurityException) {
                     e.printStackTrace()
+                    Toast.makeText(
+                        this,
+                        "Gagal mengakses foto profil",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,10 +68,9 @@ class ProfileActivity : AppCompatActivity() {
             insets
         }
 
-        // Profile Photo
+        // Profile photo remains locally stored.
         imgProfile = findViewById(R.id.imgProfile)
 
-        // Tampilkan foto profil yang tersimpan
         ProfileStorage.getProfileImage(this)?.let {
             imgProfile.setImageURI(it)
         }
@@ -75,144 +79,96 @@ class ProfileActivity : AppCompatActivity() {
             imagePicker.launch(arrayOf("image/*"))
         }
 
-        // Temporary Profile Data
-        // Tampilkan data profil tersimpan
+        // Load profile from the backend.
         loadProfileData()
 
-        // Tombol Edit Profil
-        findViewById<MaterialButton>(R.id.btnEditProfile)
-            .setOnClickListener {
-                showEditProfileDialog()
-            }
+        // Profile editing is temporarily disabled.
+        findViewById<MaterialButton>(R.id.btnEditProfile).apply {
+            isEnabled = false
+            text = "Edit Profil (Belum Tersedia)"
+        }
 
-        // Back Button
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             finish()
         }
 
-        // Tombol Logout
         findViewById<MaterialButton>(R.id.btnLogout)
             .setOnClickListener {
-                AlertDialog.Builder(this)
-                    .setTitle("Logout")
-                    .setMessage("Apakah Anda yakin ingin keluar dari akun?")
-                    .setNegativeButton("Batal", null)
-                    .setPositiveButton("Logout") { _, _ ->
-
-                        // Hapus sesi login
-                        SessionManager(this).logout()
-
-                        // Hapus sesi login
-                        SessionManager(this).logout()
-
-                        // Kembali ke halaman autentikasi
-                        val intent = Intent(
-                            this,
-                            AuthActivity::class.java
-                        ).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        }
-
-                        startActivity(intent)
-                        finish()
-                    }
-                    .show()
+                confirmLogout()
             }
     }
 
     private fun loadProfileData() {
-        findViewById<TextView>(R.id.txtProfileName).text =
-            ProfileStorage.getName(this)
+        findViewById<TextView>(R.id.txtProfileName).text = "Memuat..."
+        findViewById<TextView>(R.id.txtFullName).text = "Memuat..."
+        findViewById<TextView>(R.id.txtEmail).text = "Memuat..."
+        findViewById<TextView>(R.id.txtPhone).text = "Memuat..."
 
-        findViewById<TextView>(R.id.txtFullName).text =
-            ProfileStorage.getName(this)
+        lifecycleScope.launch {
+            try {
+                val profile = profileRepository.getProfile()
 
-        findViewById<TextView>(R.id.txtEmail).text =
-            ProfileStorage.getEmail(this)
+                findViewById<TextView>(R.id.txtProfileName).text =
+                    profile.name
 
-        findViewById<TextView>(R.id.txtPhone).text =
-            ProfileStorage.getPhone(this)
+                findViewById<TextView>(R.id.txtFullName).text =
+                    profile.name
+
+                findViewById<TextView>(R.id.txtEmail).text =
+                    profile.email
+
+                findViewById<TextView>(R.id.txtPhone).text =
+                    profile.phoneNumber?.takeIf { it.isNotBlank() }
+                        ?: "Belum diatur"
+
+            } catch (e: Exception) {
+                findViewById<TextView>(R.id.txtProfileName).text =
+                    "Gagal memuat profil"
+
+                findViewById<TextView>(R.id.txtFullName).text =
+                    "Tidak tersedia"
+
+                findViewById<TextView>(R.id.txtEmail).text =
+                    "Tidak tersedia"
+
+                findViewById<TextView>(R.id.txtPhone).text =
+                    "Tidak tersedia"
+
+                Toast.makeText(
+                    this@ProfileActivity,
+                    "Gagal mengambil data profil. Periksa koneksi dan sesi login.",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                e.printStackTrace()
+            }
+        }
     }
 
-    private fun showEditProfileDialog() {
-
-        val nameInput = EditText(this).apply {
-            hint = "Nama Lengkap"
-            setText(ProfileStorage.getName(this@ProfileActivity))
-        }
-
-        val emailInput = EditText(this).apply {
-            hint = "Email"
-            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setText(ProfileStorage.getEmail(this@ProfileActivity))
-        }
-
-        val phoneInput = EditText(this).apply {
-            hint = "Nomor Telepon"
-            inputType = InputType.TYPE_CLASS_PHONE
-            setText(ProfileStorage.getPhone(this@ProfileActivity))
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-
-            val padding = (24 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
-
-            addView(nameInput)
-            addView(emailInput)
-            addView(phoneInput)
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Edit Profil")
-            .setView(container)
+    private fun confirmLogout() {
+        AlertDialog.Builder(this)
+            .setTitle("Logout")
+            .setMessage("Apakah Anda yakin ingin keluar dari akun?")
             .setNegativeButton("Batal", null)
-            .setPositiveButton("Simpan", null)
-            .create()
+            .setPositiveButton("Logout") { _, _ ->
 
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener {
+                // Clear backend JWT session.
+                SessionManager(this).logout()
 
-                    val name = nameInput.text.toString().trim()
-                    val email = emailInput.text.toString().trim()
-                    val phone = phoneInput.text.toString().trim()
+                // Clear Firebase authentication session.
+                FirebaseAuth.getInstance().signOut()
 
-                    if (name.isEmpty() || email.isEmpty() || phone.isEmpty()) {
-                        Toast.makeText(
-                            this,
-                            "Semua kolom harus diisi",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        return@setOnClickListener
-                    }
-
-                    if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                        emailInput.error = "Format email tidak valid"
-                        return@setOnClickListener
-                    }
-
-                    ProfileStorage.saveProfile(
-                        this,
-                        name,
-                        email,
-                        phone
-                    )
-
-                    loadProfileData()
-
-                    Toast.makeText(
-                        this,
-                        "Profil berhasil diperbarui",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    dialog.dismiss()
+                val intent = Intent(
+                    this,
+                    AuthActivity::class.java
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-        }
 
-        dialog.show()
+                startActivity(intent)
+                finish()
+            }
+            .show()
     }
 }
