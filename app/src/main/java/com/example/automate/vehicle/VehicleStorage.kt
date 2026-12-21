@@ -70,6 +70,16 @@ object VehicleStorage {
             .apply()
     }
 
+    // Mengganti seluruh daftar dengan data dari server; kendaraan aktif dipertahankan bila masih ada
+    fun replaceAll(context: Context, vehicles: List<Vehicle>, activeId: String?) {
+        saveVehicles(context, vehicles)
+        val keep = activeId ?: getActiveVehicleId(context)
+        setActiveVehicle(
+            context,
+            vehicles.firstOrNull { it.id == keep }?.id ?: vehicles.firstOrNull()?.id
+        )
+    }
+
     fun addVehicle(
         context: Context,
         vehicle: Vehicle

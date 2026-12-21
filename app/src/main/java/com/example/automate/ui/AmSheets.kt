@@ -44,6 +44,15 @@ object AmSheets {
             sheet.row(it.title, "Tambahan yang Anda setujui", rupiah(price))
         }
 
+        // Reservasi selesai: total dari server sudah memuat estimasi tambahan yang disetujui
+        val serverTotal = reservation.serverTotal
+        if (reservation.status == ReservationStatus.COMPLETED &&
+            serverTotal != null && serverTotal > total
+        ) {
+            sheet.row("Biaya tambahan", "Estimasi yang disetujui di chat", rupiah(serverTotal - total))
+            total = serverTotal
+        }
+
         val label = if (reservation.status == ReservationStatus.COMPLETED) {
             "Total Biaya"
         } else {

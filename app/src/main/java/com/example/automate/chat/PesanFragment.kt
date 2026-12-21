@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -93,6 +94,18 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         }
 
         view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener { openLive() }
+
+        // Tarik ke bawah untuk memuat ulang
+        view.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.am_orange)
+            setOnRefreshListener {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    ChatRepository.refreshConversations()
+                    render()
+                    isRefreshing = false
+                }
+            }
+        }
 
         // Ambil data terbaru dari server selama halaman terlihat (Customer dan Mitra)
         run {
@@ -227,7 +240,7 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     }
 
     companion object {
-        private const val POLL_INTERVAL_MS = 5000L
+        private const val POLL_INTERVAL_MS = 8000L
         private val FILTERS_WITH_COUNT = setOf(
             ConversationFilter.ALL,
             ConversationFilter.ACTIVE_SERVICE,

@@ -23,6 +23,7 @@ import com.example.automate.ui.AmSheets
 import com.example.automate.R
 import com.example.automate.data.api.ApiClient
 import com.example.automate.reservation.ReservationRepository
+import com.example.automate.vehicle.VehicleStorage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -122,6 +123,11 @@ class ChatActivity : AppCompatActivity() {
                 }
                 bindHeader(conversation)
 
+                // Muat reservasi sekali supaya banner kendaraan terisi
+                if (ReservationRepository.refresh()) {
+                    ChatRepository.conversation(conversationId)?.let { bindHeader(it) }
+                }
+
                 var first = true
                 while (true) {
                     val changed = reload()
@@ -144,8 +150,22 @@ class ChatActivity : AppCompatActivity() {
             if (conversation.isLive) "Online • ${conversation.subtitle}" else conversation.subtitle
 
         // Info kendaraan hanya untuk servis yang sedang berjalan
+        // Data kendaraan berasal dari reservasi yang sedang dikerjakan
+        val reservation = ReservationRepository.byConversation(conversation.id)
+            ?.takeIf { it.status == com.example.automate.reservation.ReservationStatus.IN_PROGRESS }
         findViewById<View>(R.id.vehicleBanner).visibility =
-            if (conversation.isLive) View.VISIBLE else View.GONE
+            if (conversation.isLive && reservation != null) View.VISIBLE else View.GONE
+        if (reservation != null) {
+            val plate = reservation.plateNumber
+            val color = VehicleStorage.getVehicles(this)
+                .firstOrNull { it.plateNumber.replace(" ", "").equals(plate.replace(" ", ""), true) }
+                ?.color?.takeIf { it.isNotBlank() && it != "-" }
+            findViewById<TextView>(R.id.txtBannerCar).text =
+                reservation.carName.ifBlank { "Kendaraan" }
+            findViewById<TextView>(R.id.txtBannerPlate).text =
+                if (color != null && !isMitra) "$plate • $color" else plate
+            findViewById<TextView>(R.id.txtBannerService).text = reservation.serviceName
+        }
         findViewById<View>(R.id.txtOfficial).visibility =
             if (conversation.isPartner || conversation.isSupport) View.VISIBLE else View.GONE
 

@@ -42,7 +42,9 @@ data class Reservation(
     val workshopId: Int = 0,
     val partnerId: String? = null,
     val customerName: String = "Customer AutoMate",
-    val customerId: Int = 0
+    val customerId: Int = 0,
+    // Total dari server (sudah termasuk estimasi tambahan yang disetujui)
+    val serverTotal: Int? = null
 ) {
     val totalPrice: Int
         get() = costItems.sumOf { it.price }

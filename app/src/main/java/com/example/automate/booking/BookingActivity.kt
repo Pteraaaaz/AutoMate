@@ -46,6 +46,12 @@ class BookingActivity : AppCompatActivity() {
         initializeViews()
         setupWorkshop()
         setupVehicleDropdown()
+        // Samakan dengan kendaraan di server, lalu isi ulang pilihan
+        lifecycleScope.launch {
+            if (com.example.automate.vehicle.VehicleSync.pull(this@BookingActivity)) {
+                setupVehicleDropdown()
+            }
+        }
         setupServiceDropdown()
         setupDatePicker()
         setupTimePicker()

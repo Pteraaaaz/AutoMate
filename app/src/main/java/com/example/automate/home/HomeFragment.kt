@@ -36,6 +36,8 @@ import com.example.automate.service.Service
 import com.example.automate.service.ServiceAdapter
 import com.example.automate.vehicle.VehicleActivity
 import com.example.automate.vehicle.VehicleStorage
+import com.example.automate.vehicle.VehicleSync
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.automate.workshop.Workshop
 import com.example.automate.workshop.WorkshopAction
 import com.example.automate.workshop.WorkshopAdapter
@@ -454,7 +456,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         greeting.text = if (firstName.isNullOrBlank()) "Halo!" else "Halo, $firstName!"
     }
 
-    private fun loadUserName() {
+    private fun loadUserName(onDone: () -> Unit = {}) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val profile = ProfileRepository().getProfile()
@@ -466,8 +468,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     profile.phoneNumber.orEmpty()
                 )
                 showGreeting()
+                // Kendaraan juga diambil dari server
+                if (VehicleSync.pull(ctx)) showVehicle()
             } catch (_: Exception) {
                 // Tanpa koneksi, sapaan tetap memakai nama yang tersimpan
+            } finally {
+                onDone()
             }
         }
     }
@@ -490,11 +496,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         // Sapaan memakai nama akun yang login (tersimpan, lalu diperbarui dari server)
         showGreeting()
+        view?.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh)?.let { swipe ->
+            swipe.setColorSchemeResources(R.color.am_orange)
+            swipe.setOnRefreshListener { loadUserName { swipe.isRefreshing = false } }
+        }
         loadUserName()
 
-        VehicleStorage.initialize(requireContext())
+        showVehicle()
+    }
 
-        val activeVehicle = VehicleStorage.getActiveVehicle(requireContext())
+    private fun showVehicle() {
+        val ctx = context ?: return
+        val activeVehicle = VehicleStorage.getActiveVehicle(ctx)
 
         val txtVehicleName =
             view?.findViewById<TextView>(R.id.txtVehicleName)

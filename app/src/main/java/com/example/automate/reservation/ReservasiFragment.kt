@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -216,16 +217,34 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
         render()
 
+        // Tarik ke bawah untuk memuat ulang
+        view.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.am_orange)
+            setOnRefreshListener {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    coroutineScope {
+                        launch { ChatRepository.refreshConversations() }
+                        launch { ReservationRepository.refresh() }
+                    }
+                    render()
+                    isRefreshing = false
+                }
+            }
+        }
+
         // Ambil data terbaru dari server selama halaman terlihat (Customer dan Mitra)
         run {
             viewLifecycleOwner.lifecycleScope.launch {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    var cycle = 0
                     while (true) {
-                        // Dua permintaan berjalan bersamaan supaya halaman cepat diperbarui
+                        // Reservasi diambil tiap putaran; daftar chat (hanya untuk tautan
+                        // ke chat) cukup tiap tiga putaran supaya server tidak terbebani
                         coroutineScope {
-                            launch { ChatRepository.refreshConversations() }
+                            if (cycle % 3 == 0) launch { ChatRepository.refreshConversations() }
                             launch { ReservationRepository.refresh() }
                         }
+                        cycle++
                         render()
                         delay(POLL_INTERVAL_MS)
                     }
@@ -297,7 +316,7 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
     companion object {
         private const val KEY_TAB = "selected_tab"
-        private const val POLL_INTERVAL_MS = 5000L
+        private const val POLL_INTERVAL_MS = 8000L
         private const val ARG_TAB = "initial_tab"
 
         private const val ARG_PARTNER_ID = "partner_id"

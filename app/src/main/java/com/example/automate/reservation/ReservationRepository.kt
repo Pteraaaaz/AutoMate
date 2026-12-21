@@ -225,7 +225,8 @@ object ReservationRepository {
             workshopId = workshop?.id ?: workshopId ?: 0,
             partnerId = partner ?: PartnerDirectory.idFor(workshopName),
             customerName = user?.name?.takeIf { it.isNotBlank() } ?: "Customer AutoMate",
-            customerId = userId ?: user?.id ?: 0
+            customerId = userId ?: user?.id ?: 0,
+            serverTotal = totalPrice?.toDoubleOrNull()?.toInt()
         )
     }
 
