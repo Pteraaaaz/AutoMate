@@ -6,6 +6,7 @@ data class CarResponse(
     val model: String,
     val year: Int,
     val licensePlate: String,
+    val color: String?,
     val transmission: String,
     val fuelType: String
 )
@@ -15,6 +16,7 @@ data class CreateCarRequest(
     val model: String,
     val year: Int,
     val licensePlate: String,
+    val color: String?,
     val transmission: String,
     val fuelType: String
 )

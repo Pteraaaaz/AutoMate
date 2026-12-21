@@ -17,7 +17,7 @@ class VehicleAdapter(
 ) : RecyclerView.Adapter<VehicleAdapter.VehicleViewHolder>() {
 
     private val vehicles = mutableListOf<Vehicle>()
-    private var activeVehicleId: String? = null
+    private var activeVehicleId: Int? = null
 
     class VehicleViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val txtVehicleName: TextView =
@@ -92,7 +92,7 @@ class VehicleAdapter(
 
     fun submitList(
         newVehicles: List<Vehicle>,
-        activeId: String?
+        activeId: Int?
     ) {
         vehicles.clear()
         vehicles.addAll(newVehicles)
@@ -100,7 +100,7 @@ class VehicleAdapter(
         notifyDataSetChanged()
     }
 
-    fun updateActiveVehicle(activeId: String?) {
+    fun updateActiveVehicle(activeId: Int?) {
         activeVehicleId = activeId
         notifyDataSetChanged()
     }

@@ -11,6 +11,18 @@ class SessionManager(context: Context) {
         Context.MODE_PRIVATE
     )
 
+    fun saveSession(
+        accessToken: String,
+        role: UserRole = UserRole.CUSTOMER,
+        partnerId: String? = null
+    ) {
+        preferences.edit()
+            .putString("access_token", accessToken)
+            .putString("user_role", role.name)
+            .putString("partner_id", partnerId)
+            .apply()
+    }
+
     fun saveLogin(
         role: UserRole = UserRole.CUSTOMER,
         partnerId: String? = null,
@@ -18,15 +30,19 @@ class SessionManager(context: Context) {
     ) {
         clearCaches()
         preferences.edit()
-            .putBoolean("is_logged_in", true)
             .putString("user_role", role.name)
             .putString("partner_id", partnerId)
             .putString("access_token", accessToken)
             .apply()
     }
 
+    fun getAccessToken(): String? {
+        return preferences.getString("access_token", null)
+            ?.takeIf { it.isNotBlank() }
+    }
+
     fun isLoggedIn(): Boolean {
-        return preferences.getBoolean("is_logged_in", false)
+        return getAccessToken() != null
     }
 
     fun getUserRole(): UserRole {

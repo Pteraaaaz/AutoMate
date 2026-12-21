@@ -2,6 +2,7 @@
 package com.example.automate.data.api
 
 import android.content.Context
+import com.example.automate.BuildConfig
 import com.example.automate.core.SessionManager
 import com.example.automate.core.UserRole
 import okhttp3.OkHttpClient
@@ -10,9 +11,6 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClient {
 
-    private const val BASE_URL = "http://192.168.0.165:3001/"
-
-    @Volatile
     private var sessionManager: SessionManager? = null
 
     @Volatile
@@ -36,12 +34,22 @@ object ApiClient {
             "ApiClient.initialize(context) must be called first."
         }
 
+        val baseUrl = BuildConfig.API_BASE_URL
+
+        require(baseUrl.startsWith("https://") || BuildConfig.DEBUG) {
+            "Production API must use HTTPS."
+        }
+
+        require(baseUrl.endsWith("/")) {
+            "API base URL must end with /."
+        }
+
         val client = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(manager, checkNotNull(appContext)))
             .build()
 
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
