@@ -19,7 +19,8 @@ class ReservationAdapter(
     private val isMitra: Boolean = false,
     private val onMitraAction: (Reservation) -> Unit = {},
     private val onDetailClick: (Reservation) -> Unit = {},
-    private val onCustomerDetailClick: (Reservation) -> Unit = {}
+    private val onCustomerDetailClick: (Reservation) -> Unit = {},
+    private val onReviewClick: (Reservation) -> Unit = {}
 ) : RecyclerView.Adapter<ReservationAdapter.ReservationViewHolder>() {
 
     private var reservations: List<Reservation> = emptyList()
@@ -138,21 +139,39 @@ class ReservationAdapter(
         }
 
         // Tombol kanan: lacak posisi saat dikerjakan, chat untuk jadwal mendatang
+        // Customer actions
         when {
             inProgress -> {
                 holder.action.visibility = View.VISIBLE
                 holder.actionLabel.text = "Live CCTV & Posisi"
                 holder.actionIcon.setImageResource(R.drawable.am_ic_cctv)
-                holder.action.setOnClickListener { onTrackClick(item) }
+                holder.action.setOnClickListener {
+                    onTrackClick(item)
+                }
             }
+
             item.status == ReservationStatus.PENDING ||
-                item.status == ReservationStatus.CONFIRMED -> {
+                    item.status == ReservationStatus.CONFIRMED -> {
                 holder.action.visibility = View.VISIBLE
                 holder.actionLabel.text = "Chat Bengkel"
                 holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
-                holder.action.setOnClickListener { onChatClick(item) }
+                holder.action.setOnClickListener {
+                    onChatClick(item)
+                }
             }
-            else -> holder.action.visibility = View.GONE
+
+            item.status == ReservationStatus.COMPLETED -> {
+                holder.action.visibility = View.VISIBLE
+                holder.actionLabel.text = "Tulis Ulasan"
+                holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
+                holder.action.setOnClickListener {
+                    onReviewClick(item)
+                }
+            }
+
+            else -> {
+                holder.action.visibility = View.GONE
+            }
         }
     }
 

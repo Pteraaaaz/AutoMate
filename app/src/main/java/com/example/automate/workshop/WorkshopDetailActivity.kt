@@ -1,21 +1,23 @@
+
 package com.example.automate.workshop
 
-import com.example.automate.chat.ChatLauncher
-import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.R
 import com.example.automate.adapters.WorkshopReviewAdapter
 import com.example.automate.booking.BookingActivity
-import com.example.automate.chat.ChatActivity
-import com.example.automate.chat.ChatRepository
+import com.example.automate.chat.ChatLauncher
+import com.example.automate.data.repository.ReviewRepository
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.launch
 
 class WorkshopDetailActivity : AppCompatActivity() {
 
@@ -30,6 +32,7 @@ class WorkshopDetailActivity : AppCompatActivity() {
     private lateinit var rvReviews: RecyclerView
 
     private var workshopName: String = ""
+    private var workshopId: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,10 +54,15 @@ class WorkshopDetailActivity : AppCompatActivity() {
         txtFacilities = findViewById(R.id.txtWorkshopDetailFacilities)
         txtReviewSummary = findViewById(R.id.txtReviewSummary)
         rvReviews = findViewById(R.id.rvWorkshopReviews)
+
+        rvReviews.layoutManager = LinearLayoutManager(this)
+        rvReviews.isNestedScrollingEnabled = false
     }
 
     private fun displayWorkshopData() {
-        workshopName = intent.getStringExtra("workshop_name") ?: "Nama Bengkel"
+        workshopId = intent.getIntExtra("workshop_id", 0)
+        workshopName = intent.getStringExtra("workshop_name")
+            ?: "Nama Bengkel"
 
         val imageRes = intent.getIntExtra(
             "workshop_image",
@@ -80,7 +88,6 @@ class WorkshopDetailActivity : AppCompatActivity() {
 
         if (hasOpenStatus) {
             txtStatus.text = if (isOpen) "Buka" else "Tutup"
-
             txtStatus.setTextColor(
                 if (isOpen) getColor(android.R.color.holo_green_dark)
                 else getColor(android.R.color.holo_red_dark)
@@ -96,36 +103,38 @@ class WorkshopDetailActivity : AppCompatActivity() {
     }
 
     private fun setupReviews() {
-        val reviews = listOf(
-            WorkshopReview(
-                id = 1,
-                userName = "Andi",
-                userPhoto = R.drawable.ic_profile_default,
-                rating = 5.0f,
-                comment = "Pelayanan sangat baik dan pengerjaan cepat.",
-                date = "10 Desember 2026"
-            ),
-            WorkshopReview(
-                id = 2,
-                userName = "Budi",
-                userPhoto = R.drawable.ic_profile_default,
-                rating = 4.5f,
-                comment = "Mekanik ramah dan harga cukup terjangkau.",
-                date = "8 Desember 2026"
-            ),
-            WorkshopReview(
-                id = 3,
-                userName = "Citra",
-                userPhoto = R.drawable.ic_profile_default,
-                rating = 4.0f,
-                comment = "Tempatnya nyaman dan pelayanan cukup memuaskan.",
-                date = "5 Desember 2026"
-            )
-        )
+        if (workshopId <= 0) {
+            txtReviewSummary.text = "ID bengkel tidak tersedia"
+            return
+        }
 
-        rvReviews.layoutManager = LinearLayoutManager(this)
-        rvReviews.adapter = WorkshopReviewAdapter(reviews)
-        rvReviews.isNestedScrollingEnabled = false
+        lifecycleScope.launch {
+            val result = ReviewRepository.getWorkshopReviews(workshopId)
+
+            result.onSuccess { response ->
+                val reviews = response.reviews.map {
+                    it.toWorkshopReview()
+                }
+
+                rvReviews.adapter = WorkshopReviewAdapter(reviews)
+
+                txtReviewSummary.text =
+                    "${"%.1f".format(response.averageRating)} dari 5.0 • " +
+                            "${response.totalReviews} ulasan"
+
+                txtRating.text =
+                    "★ ${"%.1f".format(response.averageRating)} " +
+                            "(${response.totalReviews} ulasan)"
+
+            }.onFailure {
+                txtReviewSummary.text = "Gagal memuat ulasan"
+                Toast.makeText(
+                    this@WorkshopDetailActivity,
+                    it.message ?: "Tidak dapat memuat ulasan",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun setupButtons() {
@@ -137,6 +146,7 @@ class WorkshopDetailActivity : AppCompatActivity() {
             R.id.btnBookWorkshop
         ).setOnClickListener {
             val intent = Intent(this, BookingActivity::class.java)
+            intent.putExtra("workshop_id", workshopId)
             intent.putExtra("workshop_name", workshopName)
             startActivity(intent)
         }
@@ -144,7 +154,6 @@ class WorkshopDetailActivity : AppCompatActivity() {
         findViewById<MaterialButton>(
             R.id.btnChatWorkshop
         ).setOnClickListener {
-
             ChatLauncher.open(this, lifecycleScope, workshopName)
         }
     }

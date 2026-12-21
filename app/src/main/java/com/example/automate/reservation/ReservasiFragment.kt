@@ -1,5 +1,10 @@
 package com.example.automate.reservation
 
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RatingBar
+import androidx.appcompat.app.AlertDialog
+import com.example.automate.data.repository.ReviewRepository
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -114,6 +119,9 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
                     onReject = { changeStatus(reservation, ReservationStatus.REJECTED) },
                     onChat = { openCustomerChat(reservation) }
                 )
+            },
+            onReviewClick = { reservation ->
+                showReviewDialog(reservation)
             },
             onCustomerDetailClick = { reservation ->
                 AmSheets.customerReservationDetail(
@@ -358,6 +366,144 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             }
         }
     }
+
+
+    private fun showReviewDialog(reservation: Reservation) {
+        if (reservation.status != ReservationStatus.COMPLETED) {
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Check whether this booking already has a review.
+            val existing = ReviewRepository.getBookingReview(reservation.id)
+
+            if (existing.isSuccess && existing.getOrDefault(false)) {
+                Toast.makeText(
+                    requireContext(),
+                    "Anda sudah memberikan ulasan untuk reservasi ini.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+
+            if (existing.isFailure) {
+                Toast.makeText(
+                    requireContext(),
+                    existing.exceptionOrNull()?.message
+                        ?: "Gagal memeriksa ulasan reservasi",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+
+            if (!isAdded) return@launch
+
+            val context = requireContext()
+
+            val container = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(48, 16, 48, 8)
+            }
+
+            val explanation = TextView(context).apply {
+                text = "Bagaimana pengalaman Anda di ${reservation.workshopName}?"
+                textSize = 14f
+            }
+
+            val ratingBar = RatingBar(context).apply {
+                numStars = 5
+                stepSize = 1f
+                rating = 5f
+                setIsIndicator(false)
+            }
+
+            val commentInput = EditText(context).apply {
+                hint = "Tulis ulasan Anda (opsional)"
+                minLines = 3
+                maxLines = 5
+                gravity = android.view.Gravity.TOP
+                setPadding(20, 16, 20, 16)
+            }
+
+            container.addView(explanation)
+
+            container.addView(
+                ratingBar,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = 20
+                    bottomMargin = 12
+                }
+            )
+
+            container.addView(
+                commentInput,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+
+            val dialog = AlertDialog.Builder(context)
+                .setTitle("Beri Ulasan")
+                .setView(container)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Kirim", null)
+                .create()
+
+            dialog.setOnShowListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener {
+                        val rating = ratingBar.rating.toInt()
+                        val comment = commentInput.text.toString().trim()
+
+                        if (rating !in 1..5) {
+                            Toast.makeText(
+                                context,
+                                "Pilih rating dari 1 sampai 5",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return@setOnClickListener
+                        }
+
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val result = ReviewRepository.submitReview(
+                                bookingId = reservation.id,
+                                rating = rating,
+                                comment = comment.ifBlank { null }
+                            )
+
+                            if (result.isSuccess) {
+                                Toast.makeText(
+                                    context,
+                                    "Ulasan berhasil dikirim!",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                                dialog.dismiss()
+                            } else {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                    .isEnabled = true
+
+                                Toast.makeText(
+                                    context,
+                                    result.exceptionOrNull()?.message
+                                        ?: "Gagal mengirim ulasan",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+            }
+
+            dialog.show()
+        }
+    }
+
 
     override fun onResume() {
         super.onResume()
