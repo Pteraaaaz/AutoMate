@@ -24,6 +24,7 @@ import com.example.automate.chat.ChatRepository
 import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
+import com.example.automate.data.repository.ProfileRepository
 import com.example.automate.promotion.Promotion
 import com.example.automate.promotion.PromotionAdapter
 import com.example.automate.promotion.PromotionDestination
@@ -443,6 +444,34 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    private fun showGreeting() {
+        val greeting = view?.findViewById<TextView>(R.id.txtGreeting) ?: return
+        val ctx = context ?: return
+        val firstName = ProfileStorage.getNameOrNull(ctx)
+            ?.trim()
+            ?.split("\\s+".toRegex())
+            ?.firstOrNull()
+        greeting.text = if (firstName.isNullOrBlank()) "Halo!" else "Halo, $firstName!"
+    }
+
+    private fun loadUserName() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val profile = ProfileRepository().getProfile()
+                val ctx = context ?: return@launch
+                ProfileStorage.saveProfile(
+                    ctx,
+                    profile.name,
+                    profile.email,
+                    profile.phoneNumber.orEmpty()
+                )
+                showGreeting()
+            } catch (_: Exception) {
+                // Tanpa koneksi, sapaan tetap memakai nama yang tersimpan
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         startAutoSlide()
@@ -459,15 +488,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             profileButton.setImageResource(R.drawable.ic_profile_default)
         }
 
-        val greeting = view?.findViewById<TextView>(
-            R.id.txtGreeting
-        )
-
-        val fullName = ProfileStorage.getName(requireContext())
-        val firstName = fullName.trim().split("\\s+".toRegex()).firstOrNull()
-            ?: "Pengguna"
-
-        greeting?.text = "Halo, $firstName!"
+        // Sapaan memakai nama akun yang login (tersimpan, lalu diperbarui dari server)
+        showGreeting()
+        loadUserName()
 
         VehicleStorage.initialize(requireContext())
 

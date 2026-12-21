@@ -59,7 +59,12 @@ object AmSheets {
         sheet.show()
     }
 
-    fun reservationDetail(context: Context, reservation: Reservation) {
+    fun reservationDetail(
+        context: Context,
+        reservation: Reservation,
+        onReject: (() -> Unit)? = null,
+        onChat: (() -> Unit)? = null
+    ) {
         val sheet = AmSheet(
             context,
             R.drawable.am_ic_cost,
@@ -85,13 +90,24 @@ object AmSheets {
             sheet.row("Catatan Customer", it)
         }
 
+        if (onChat != null) {
+            sheet.row("Chat Customer", "Buka percakapan dengan ${reservation.customerName}", icon = R.drawable.am_ic_ask) {
+                onChat()
+            }
+        }
+
         reservation.costItems.forEach {
             sheet.row(it.name, it.note, rupiah(it.price))
         }
 
         sheet.total("Total Estimasi", rupiah(reservation.totalPrice))
             .primary("Mengerti")
-            .show()
+
+        // Reservasi yang belum dikonfirmasi boleh ditolak oleh Mitra
+        if (onReject != null && reservation.status == ReservationStatus.PENDING) {
+            sheet.secondary("Tolak Reservasi", onReject)
+        }
+        sheet.show()
     }
 
     fun call(context: Context, name: String, role: String) {
@@ -107,13 +123,8 @@ object AmSheets {
     fun towing(context: Context) {
         AmSheet(context, R.drawable.am_ic_tow, "Derek Darurat 24 Jam", "Periksa data sebelum meminta")
             .row("Lokasi jemput", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
-<<<<<<< HEAD
-            .row("Kendaraan", "Honda HR-V • B 1824 SM", icon = R.drawable.am_ic_car)
+            .row("Kendaraan", "Honda HR-V • B 1824 SM", icon = R.drawable.ic_car)
             .row("Perkiraan tiba", "20–30 menit", icon = R.drawable.am_ic_progress)
-=======
-            .row("Kendaraan", "Honda HR-V ΓÇó B 1824 SM", icon = R.drawable.ic_car)
-            .row("Perkiraan tiba", "20ΓÇô30 menit", icon = R.drawable.am_ic_progress)
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
             .primary("Minta Derek") { towingSent(context) }
             .secondary("Batal")
             .show()

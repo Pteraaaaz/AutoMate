@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.ui.AmSheet
 import com.example.automate.ui.AmSheets
 import com.example.automate.R
+import com.example.automate.data.api.ApiClient
 import com.example.automate.reservation.ReservationRepository
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 class ChatActivity : AppCompatActivity() {
 
     private var conversationId = 0
+    private var isMitra = false
     private lateinit var adapter: ChatAdapter
     private lateinit var recyclerView: RecyclerView
 
@@ -46,7 +48,12 @@ class ChatActivity : AppCompatActivity() {
         setContentView(R.layout.activity_chat)
 
         // Daftar pesan diisi dari server; list ini diperbarui oleh ChatRepository
-        adapter = ChatAdapter(ChatRepository.messages(conversationId), ::confirmEstimate)
+        isMitra = ApiClient.partnerId() != null
+        adapter = ChatAdapter(
+            ChatRepository.messages(conversationId),
+            ::confirmEstimate,
+            canAnswerEstimate = !isMitra
+        )
 
         recyclerView = findViewById(R.id.rvMessages)
         recyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
@@ -63,8 +70,12 @@ class ChatActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
 
-        findViewById<View>(R.id.btnAskEstimate).setOnClickListener {
-            send("Boleh minta estimasi biayanya?")
+        // Customer meminta estimasi, Mitra mengirim estimasi
+        findViewById<TextView>(R.id.btnAskEstimate).apply {
+            if (isMitra) text = "Kirim Estimasi"
+            setOnClickListener {
+                if (isMitra) showEstimateForm() else send("Boleh minta estimasi biayanya?")
+            }
         }
         findViewById<View>(R.id.btnCall).setOnClickListener {
             ChatRepository.conversation(conversationId)?.let {
@@ -177,6 +188,56 @@ class ChatActivity : AppCompatActivity() {
             .show()
     }
 
+    // Mitra: form estimasi biaya tambahan (judul, keterangan, harga)
+    private fun showEstimateForm() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 8)
+        }
+        val edtTitle = EditText(this).apply { hint = "Nama perbaikan / part" }
+        val edtDescription = EditText(this).apply { hint = "Keterangan (opsional)" }
+        val edtPrice = EditText(this).apply {
+            hint = "Harga (Rp)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        container.addView(edtTitle)
+        container.addView(edtDescription)
+        container.addView(edtPrice)
+
+        AlertDialog.Builder(this)
+            .setTitle("Kirim Estimasi Biaya")
+            .setView(container)
+            .setPositiveButton("Kirim", null)
+            .setNegativeButton("Batal", null)
+            .create()
+            .apply {
+                setOnShowListener {
+                    getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val title = edtTitle.text.toString().trim()
+                        val price = edtPrice.text.toString().trim().toIntOrNull()
+                        when {
+                            title.isEmpty() -> edtTitle.error = "Isi nama perbaikan"
+                            price == null || price <= 0 -> edtPrice.error = "Isi harga yang benar"
+                            else -> {
+                                dismiss()
+                                lifecycleScope.launch {
+                                    val ok = ChatRepository.sendEstimate(
+                                        conversationId,
+                                        title,
+                                        edtDescription.text.toString().trim(),
+                                        price
+                                    )
+                                    if (ok) refreshMessages()
+                                    else showMessage("Estimasi gagal dikirim. Periksa koneksi ke server.")
+                                }
+                            }
+                        }
+                    }
+                }
+                show()
+            }
+    }
+
     private fun showLocationSheet() {
         AmSheet(this, R.drawable.am_ic_location, "Kirim Lokasi", "Lokasi contoh, belum memakai GPS")
             .row("Lokasi saya", "Jl. TB Simatupang, Jakarta Selatan", icon = R.drawable.am_ic_location)
@@ -193,8 +254,12 @@ class ChatActivity : AppCompatActivity() {
             .row("Lokasi", "Bagikan posisi kendaraan", icon = R.drawable.am_ic_location) {
                 showLocationSheet()
             }
-            .row("Minta estimasi biaya", "Kirim pertanyaan ke bengkel", icon = R.drawable.am_ic_estimate) {
-                send("Boleh minta estimasi biayanya?")
+            .row(
+                if (isMitra) "Kirim estimasi biaya" else "Minta estimasi biaya",
+                if (isMitra) "Ajukan biaya tambahan ke Customer" else "Kirim pertanyaan ke bengkel",
+                icon = R.drawable.am_ic_estimate
+            ) {
+                if (isMitra) showEstimateForm() else send("Boleh minta estimasi biayanya?")
             }
             .show()
     }

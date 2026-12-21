@@ -22,6 +22,17 @@ interface BookingApi {
     @PATCH("bookings/{id}/cancel")
     suspend fun cancel(@Path("id") id: Int): Response<BookingDto>
 
+    // ----- Sisi Mitra (pemilik bengkel) -----
+    @GET("workshops/me/bookings")
+    suspend fun workshopBookings(): Response<List<BookingDto>>
+
+    // action: confirm | reject | start | complete
+    @PATCH("workshops/me/bookings/{id}/{action}")
+    suspend fun workshopAction(
+        @Path("id") id: Int,
+        @Path("action") action: String
+    ): Response<BookingDto>
+
     // Dipakai untuk mencari id bengkel dan id layanannya berdasarkan nama
     @GET("workshops")
     suspend fun workshops(@Query("search") search: String): Response<List<WorkshopDto>>

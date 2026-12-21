@@ -18,6 +18,11 @@ data class BookingCarDto(
     val licensePlate: String?
 )
 
+data class BookingUserDto(
+    val id: Int?,
+    val name: String?
+)
+
 data class BookingWorkshopDto(
     val id: Int,
     val name: String
@@ -36,6 +41,9 @@ data class BookingDto(
     val status: String,
     val car: BookingCarDto?,
     val workshop: BookingWorkshopDto?,
+    val workshopId: Int? = null,
+    val userId: Int? = null,
+    val user: BookingUserDto? = null,
     val services: List<BookingServiceDto>?
 )
 

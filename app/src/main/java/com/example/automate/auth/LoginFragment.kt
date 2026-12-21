@@ -36,13 +36,11 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // Login memakai email dan kata sandi karena backend belum mendukung nomor ponsel
-        emailMode = true
+        emailMode = savedInstanceState?.getBoolean("emailMode") ?: draft.emailMode
         draft.phone = savedInstanceState?.getString("phone") ?: draft.phone
         draft.email = savedInstanceState?.getString("email") ?: draft.email
         val modes = view.findViewById<MaterialButtonToggleGroup>(R.id.login_mode)
-        modes.check(R.id.mode_email)
-        modes.visibility = View.GONE
+        modes.check(if (emailMode) R.id.mode_email else R.id.mode_phone)
         renderMode()
         input(R.id.login_password).setText(draft.password)
         val signup = "Belum punya akun AutoMate? Daftar Sekarang ›"
@@ -61,16 +59,39 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
         }
         view.findViewById<View>(R.id.to_register).setOnClickListener { host.open(RegisterFragment()) }
         view.findViewById<View>(R.id.login_submit).setOnClickListener {
-            val identity = validIdentity()
 
-            val passwordValid = check(
-                R.id.login_password_box,
-                AuthValidation.password(value(R.id.login_password)),
-                "Kata sandi minimal 8 karakter."
-            )
+            if (emailMode) {
 
-            if (identity && passwordValid) {
-                loginWithEmail()
+                val identity = validIdentity()
+
+                val passwordValid = check(
+                    R.id.login_password_box,
+                    AuthValidation.passwordError(value(R.id.login_password)) == null,
+                    AuthValidation.passwordError(value(R.id.login_password)).orEmpty()
+                )
+
+                if (identity && passwordValid) {
+                    loginWithEmail()
+                }
+
+            } else {
+
+                val phoneNumber = AuthValidation.phone(
+                    value(R.id.login_identity)
+                )
+
+                val identity = check(
+                    R.id.login_identity_box,
+                    phoneNumber != null,
+                    "Masukkan nomor Indonesia yang valid."
+                )
+
+                if (identity && phoneNumber != null) {
+                    host.message(
+                        "Belum Tersedia",
+                        "Masuk dengan nomor ponsel belum tersedia. Gunakan email dan kata sandi."
+                    )
+                }
             }
         }
     }
@@ -110,7 +131,7 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
 
             try {
 
-                val response = authRepository.loginWithEmail(
+                val response = authRepository.login(
                     email = value(R.id.login_identity).trim(),
                     password = value(R.id.login_password)
                 )

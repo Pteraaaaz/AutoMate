@@ -132,30 +132,14 @@ object VehicleStorage {
         }
     }
 
+    // Akun baru dimulai tanpa kendaraan. Dulu ada kendaraan contoh (Honda HR-V, B 1824 SM)
+    // yang sama untuk semua akun, sehingga bentrok dengan plat yang sudah ada di server.
     fun initialize(context: Context) {
-        val preferences = context.getSharedPreferences(
-            "automate_vehicles",
-            Context.MODE_PRIVATE
-        )
+        // Sengaja kosong; dipertahankan supaya pemanggil lama tetap jalan
+    }
 
-        if (!preferences.getBoolean(KEY_INITIALIZED, false)) {
-            if (getVehicles(context).isEmpty()) {
-                addVehicle(
-                    context,
-                    Vehicle(
-                        id = "",
-                        brand = "Honda",
-                        model = "HR-V",
-                        year = "2022",
-                        plateNumber = "B 1824 SM",
-                        color = "Putih Mutiara"
-                    )
-                )
-            }
-
-            preferences.edit()
-                .putBoolean(KEY_INITIALIZED, true)
-                .apply()
-        }
+    // Dipanggil saat logout supaya kendaraan akun lama tidak muncul di akun berikutnya
+    fun clearAll(context: Context) {
+        prefs(context).edit().clear().apply()
     }
 }

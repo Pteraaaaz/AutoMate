@@ -5,7 +5,9 @@ import com.example.automate.data.api.ApiClient
 import com.example.automate.data.model.AnswerEstimateRequest
 import com.example.automate.data.model.ConversationDto
 import com.example.automate.data.model.CreateConversationRequest
+import com.example.automate.data.model.CreateEstimateRequest
 import com.example.automate.data.model.MessageDto
+import com.example.automate.data.model.OpenCustomerChatRequest
 import com.example.automate.data.model.SendMessageRequest
 import java.io.IOException
 import java.time.Instant
@@ -22,58 +24,8 @@ object ChatRepository {
 
     private val api get() = ApiClient.chatApi
 
-<<<<<<< HEAD
     private var conversations: List<Conversation> = emptyList()
     private val messageCache = mutableMapOf<Int, MutableList<ChatMessage>>()
-=======
-    private var conversations = listOf(
-        Conversation(
-            LIVE_CONVERSATION_ID,
-            "Asep Supriyadi",
-            "Bosch Car Service Simatupang",
-            "Untuk rem belakang masih tebal 70% Pak, tidak perlu ganti dulu.",
-            "10:19",
-            unread = 1,
-            avatarRes = R.drawable.am_photo_asep,
-            isActiveService = true,
-            isPartner = true,
-            isLive = true,
-            partnerId = "workshop_bosch"
-        ),
-        Conversation(
-            2, "MasterTune BSD", "Servis Berkala • Besok, 09:30 WIB",
-            "Halo Pak Dimas, jadwal reservasi Tune Up & Spooring 3D besok sudah kami konfirmasi ya.",
-            "08:45", unread = 1, badge = "MITRA RESMI",
-            tag = "Booking #MT-8842", detail = "Suzuki Baleno (B 2991 KDA)",
-            avatarRes = R.drawable.am_photo_mastertune,
-            isActiveService = true, isPartner = true,
-            partnerId = "workshop_mastertune"
-        ),
-        Conversation(
-            3, "Garasi Otomotif 24 Jam", "Siaga Lapangan & Derek Cepat",
-            "Terima kasih telah berkonsultasi mengenai aki tekor minggu lalu. Jangan ragu hubungi kami.",
-            "Kemarin", tag = "Siaga 24 Jam", detail = "Tersedia Derek Tol Jagorawi & JORR",
-            style = ConversationStyle.TOWING,
-            avatarRes = R.drawable.am_photo_garasi, isPartner = true,
-            partnerId = "towing_garasi"
-        ),
-        Conversation(
-            4, "Nawilis Quick Cilandak", "Tanya Estimasi Ban & Spooring",
-            "Paket ban Michelin Primacy 4 R17 sedang promo diskon 15% gratis spooring.",
-            "2 hr lalu", tag = "Voucher Ban 15%", detail = "Estimasi: Rp 4.250.000",
-            style = ConversationStyle.TIRE,
-            avatarRes = R.drawable.am_photo_nawilis, isPartner = true,
-            partnerId = "workshop_nawilis"
-        ),
-        Conversation(
-            5, "AutoMate Care Support", "Layanan Bantuan Resmi 24/7",
-            "Klaim voucher servis mudik diskon 25% Anda telah aktif dan dapat langsung diaplikasikan.",
-            "3 hr lalu", badge = "OFFICIAL",
-            tag = "Voucher Aktif", detail = "Tiket #CS-91823",
-            style = ConversationStyle.SUPPORT, avatarRes = R.drawable.am_avatar_care, isSupport = true
-        )
-    )
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 
     private val zone: ZoneId = ZoneId.systemDefault()
     private val hourFormat = DateTimeFormatter.ofPattern("HH:mm")
@@ -90,9 +42,20 @@ object ChatRepository {
             null
         }
 
+    // Partner ID jika yang login adalah Mitra; Mitra memakai daftar chat milik bengkelnya
+    private val mitraId: String? get() = ApiClient.partnerId()
+
+    // Dipanggil saat login/logout supaya data akun sebelumnya tidak tampil
+    fun clear() {
+        conversations = emptyList()
+        messageCache.clear()
+    }
+
     suspend fun refreshConversations(): Boolean {
-        val body = call { api.conversations() }?.takeIf { it.isSuccessful }?.body()
-            ?: return false
+        val response = call {
+            if (mitraId != null) api.workshopConversations() else api.conversations()
+        }
+        val body = response?.takeIf { it.isSuccessful }?.body() ?: return false
         conversations = body.map { it.toConversation() }
         return true
     }
@@ -111,6 +74,30 @@ object ChatRepository {
 
     suspend fun send(id: Int, text: String): Boolean {
         val ok = call { api.send(id, SendMessageRequest(text)) }?.isSuccessful == true
+        if (ok) loadMessages(id)
+        return ok
+    }
+
+    // Mitra membuka (atau membuat) percakapan dengan seorang Customer
+    suspend fun openCustomer(customerId: Int): Int? =
+        call { api.openCustomer(OpenCustomerChatRequest(customerId)) }
+            ?.takeIf { it.isSuccessful }
+            ?.body()
+            ?.id
+
+    // Mitra mengirim estimasi biaya tambahan ke Customer
+    suspend fun sendEstimate(
+        id: Int,
+        title: String,
+        description: String,
+        price: Int
+    ): Boolean {
+        val request = CreateEstimateRequest(
+            title = title,
+            description = description.ifBlank { null },
+            price = price
+        )
+        val ok = call { api.createEstimate(id, request) }?.isSuccessful == true
         if (ok) loadMessages(id)
         return ok
     }
@@ -148,6 +135,10 @@ object ChatRepository {
 
     fun messages(id: Int): MutableList<ChatMessage> =
         messageCache.getOrPut(id) { mutableListOf() }
+
+    // Mitra: percakapan dengan Customer tertentu (nama percakapan = nama Customer)
+    fun conversationIdForCustomer(customerName: String): Int? =
+        conversations.find { it.name == customerName }?.id
 
     fun conversationIdForWorkshop(workshopId: Int): Int? =
         conversations.find { it.workshopId == workshopId }?.id
@@ -214,7 +205,8 @@ object ChatRepository {
             isSupport = kind == "SUPPORT",
             isLive = isLive,
             workshopId = workshopId,
-            hasPendingEstimate = hasPendingEstimate
+            hasPendingEstimate = hasPendingEstimate,
+            partnerId = mitraId ?: PartnerDirectory.idFor(name)
         )
     }
 
@@ -294,51 +286,35 @@ object ChatRepository {
         }
     }
 
-<<<<<<< HEAD
     private fun rupiah(value: Long): String =
         "Rp " + java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(value)
-=======
+
+    // ---------- Tampilan Mitra ----------
+
     fun listForPartner(
         partnerId: String,
         filter: ConversationFilter,
         query: String
-    ): List<Conversation> {
-        return conversations.filter {
+    ): List<Conversation> =
+        conversations.filter {
+            it.partnerId == partnerId && !it.isLive &&
+                matches(it, filter) && matchesQuery(it, query)
+        }
+
+    fun liveConversationForPartner(partnerId: String): Conversation? =
+        conversations.find { it.partnerId == partnerId && it.isLive }
+
+    fun countForPartner(partnerId: String, filter: ConversationFilter): Int =
+        conversations.count {
             it.partnerId == partnerId &&
-                    !it.isLive &&
-                    matches(it, filter) &&
-                    matchesQuery(it, query)
+                (filter == ConversationFilter.ALL || matches(it, filter)) &&
+                (filter == ConversationFilter.ALL || !it.isLive)
         }
-    }
 
-    fun liveConversationForPartner(partnerId: String): Conversation? {
-        return conversations.find {
-            it.partnerId == partnerId && it.isLive
-        }
-    }
-
-    fun countForPartner(
-        partnerId: String,
-        filter: ConversationFilter
-    ): Int {
-        return conversations.count {
-            it.partnerId == partnerId &&
-                    (filter == ConversationFilter.ALL || matches(it, filter)) &&
-                    (filter == ConversationFilter.ALL || !it.isLive)
-        }
-    }
-
-    fun totalUnreadForPartner(partnerId: String): Int {
-        return conversations
-            .filter { it.partnerId == partnerId }
-            .sumOf { it.unread }
-    }
+    fun totalUnreadForPartner(partnerId: String): Int =
+        conversations.filter { it.partnerId == partnerId }.sumOf { it.unread }
 
     fun markAllReadForPartner(partnerId: String) {
-        conversations
-            .filter { it.partnerId == partnerId }
-            .forEach { it.unread = 0 }
+        conversations.filter { it.partnerId == partnerId }.forEach { it.unread = 0 }
     }
-
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 }

@@ -18,22 +18,4 @@ interface AuthApi {
     suspend fun loginWithEmail(
         @Body request: LoginRequest
     ): Response<AuthResponse>
-<<<<<<< HEAD
-
-    @POST("auth/register")
-    suspend fun register(
-        @Body request: RegisterRequest
-    ): Response<Unit>
-
-    @POST("auth/login/firebase")
-    suspend fun loginWithFirebase(
-        @Body request: FirebaseLoginRequest
-    ): Response<AuthResponse>
-
-    @POST("auth/register/firebase")
-    suspend fun registerWithFirebase(
-        @Body request: FirebaseRegisterRequest
-    ): Response<Unit>
-=======
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 }

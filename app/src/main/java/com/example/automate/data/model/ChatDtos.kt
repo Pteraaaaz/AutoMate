@@ -59,6 +59,15 @@ data class MessagesResponse(
 
 data class SendMessageRequest(val text: String)
 
+data class CreateEstimateRequest(
+    val title: String,
+    val description: String? = null,
+    val note: String? = null,
+    val price: Int
+)
+
+data class OpenCustomerChatRequest(val customerId: Int)
+
 data class AnswerEstimateRequest(val approved: Boolean)
 
 data class CreateConversationRequest(

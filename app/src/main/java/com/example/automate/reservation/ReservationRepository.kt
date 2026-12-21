@@ -2,6 +2,8 @@ package com.example.automate.reservation
 
 import com.example.automate.R
 import com.example.automate.chat.ChatRepository
+import com.example.automate.chat.PartnerDirectory
+import com.example.automate.core.MitraAccountRepository
 import com.example.automate.data.api.ApiClient
 import com.example.automate.data.model.BookingDto
 import com.example.automate.data.model.CreateBookingRequest
@@ -18,7 +20,6 @@ import retrofit2.Response
 // salinan terakhir supaya layar bisa langsung tampil sambil menunggu data terbaru.
 object ReservationRepository {
 
-<<<<<<< HEAD
     private var reservations: List<Reservation> = emptyList()
     private val zone: ZoneId = ZoneId.systemDefault()
 
@@ -44,11 +45,36 @@ object ReservationRepository {
             null
         }
 
+    // Partner ID jika yang login adalah Mitra; Mitra memakai daftar booking bengkelnya
+    private val mitraId: String? get() = ApiClient.partnerId()
+
+    // Dipanggil saat login/logout supaya data akun sebelumnya tidak tampil
+    fun clear() {
+        reservations = emptyList()
+    }
+
     suspend fun refresh(): Boolean {
-        val body = call { ApiClient.bookingApi.myBookings() }
-            ?.takeIf { it.isSuccessful }?.body() ?: return false
+        val response = call {
+            if (mitraId != null) ApiClient.bookingApi.workshopBookings()
+            else ApiClient.bookingApi.myBookings()
+        }
+        val body = response?.takeIf { it.isSuccessful }?.body() ?: return false
         reservations = body.map { it.toReservation() }
         return true
+    }
+
+    // Mitra mengubah status reservasi lewat endpoint bengkel di server
+    suspend fun mitraAction(id: Int, newStatus: ReservationStatus): Boolean {
+        val action = when (newStatus) {
+            ReservationStatus.CONFIRMED -> "confirm"
+            ReservationStatus.REJECTED -> "reject"
+            ReservationStatus.IN_PROGRESS -> "start"
+            ReservationStatus.COMPLETED -> "complete"
+            else -> return false
+        }
+        val ok = call { ApiClient.bookingApi.workshopAction(id, action) }?.isSuccessful == true
+        if (ok) refresh()
+        return ok
     }
 
     suspend fun cancel(id: Int): Boolean {
@@ -126,14 +152,22 @@ object ReservationRepository {
     // ---------- Data yang sudah tersimpan ----------
 
     private fun withConversation(reservation: Reservation) = reservation.copy(
-        conversationId = ChatRepository.conversationIdForWorkshop(reservation.workshopId)
+        conversationId = if (mitraId != null) {
+            ChatRepository.conversationIdForCustomer(reservation.customerName)
+        } else {
+            ChatRepository.conversationIdForWorkshop(reservation.workshopId)
+        }
     )
 
     // Reservasi yang terkait percakapan: yang sedang dikerjakan lebih dulu
     fun byConversation(id: Int): Reservation? {
-        val workshopId = ChatRepository.conversation(id)?.workshopId ?: return null
+        val conversation = ChatRepository.conversation(id) ?: return null
+        val workshopId = conversation.workshopId
         return reservations
-            .filter { it.workshopId == workshopId }
+            .filter {
+                it.workshopId == workshopId &&
+                    (mitraId == null || it.customerName == conversation.name)
+            }
             .sortedWith(
                 compareByDescending<Reservation> { it.status == ReservationStatus.IN_PROGRESS }
                     .thenByDescending { it.appointmentAt }
@@ -141,99 +175,6 @@ object ReservationRepository {
             .firstOrNull()
             ?.let(::withConversation)
     }
-=======
-    private val reservations = mutableListOf(
-        Reservation(
-            1, "Bosch Car Service Simatupang", "Servis Berkala 30.000 KM + Tune Up",
-            "Honda HR-V", "B 1824 SM", ReservationStatus.IN_PROGRESS,
-            LocalDateTime.of(2026, 12, 12, 9, 15),
-            listOf(
-                CostItem("Jasa servis berkala 30.000 KM", 450000),
-                CostItem("Oli mesin & filter oli", 520000, "Suku cadang"),
-                CostItem("Paket tune up", 280000)
-            ),
-            R.drawable.am_photo_bosch, progress = 65, conversationId = 1, partnerId = "workshop_bosch"
-        ),
-        Reservation(
-            2, "MasterTune BSD", "Tune Up Injeksi & Spooring 3D",
-            "Suzuki Baleno", "B 2991 KDA", ReservationStatus.CONFIRMED,
-            LocalDateTime.of(2026, 12, 13, 9, 30),
-            listOf(
-                CostItem("Tune up injeksi", 400000),
-                CostItem("Spooring 3D", 250000)
-            ),
-            R.drawable.am_photo_mastertune, conversationId = 2, partnerId = "workshop_mastertune"
-        ),
-        Reservation(
-            3, "AutoCare Tangerang", "Ganti Oli",
-            "Honda HR-V", "B 1824 SM", ReservationStatus.PENDING,
-            LocalDateTime.of(2026, 12, 18, 14, 0),
-            listOf(
-                CostItem("Oli mesin", 350000, "Suku cadang"),
-                CostItem("Jasa ganti oli", 70000)
-            ),
-            R.drawable.am_photo_nawilis
-        ),
-        completed(
-            4, "Honda Service Center", "Pemeriksaan Mesin", 11, 2,
-            listOf(
-                CostItem("Jasa pemeriksaan mesin", 250000),
-                CostItem("Cek diagnostik komputer", 100000)
-            )
-        ),
-        completed(
-            5, "Nawilis Quick Cilandak", "Spooring & Balancing", 10, 18,
-            listOf(
-                CostItem("Spooring", 180000),
-                CostItem("Balancing 4 roda", 120000)
-            )
-        ),
-        completed(
-            6, "Garasi Otomotif 24 Jam", "Ganti Aki", 9, 27,
-            listOf(
-                CostItem("Aki baru", 875000, "Suku cadang"),
-                CostItem("Jasa pasang", 75000)
-            ),
-            partnerId = "towing_garasi"
-        ),
-        completed(
-            7, "MasterTune BSD", "Ganti Oli & Filter", 8, 5,
-            listOf(
-                CostItem("Oli mesin", 350000, "Suku cadang"),
-                CostItem("Filter oli", 60000, "Suku cadang"),
-                CostItem("Jasa ganti oli", 70000)
-            ),
-            partnerId = "workshop_mastertune"
-        ),
-        completed(
-            8, "Bosch Car Service Simatupang", "Servis AC", 6, 14,
-            listOf(
-                CostItem("Jasa servis AC", 350000),
-                CostItem("Isi ulang freon", 200000)
-            ),
-            partnerId = "workshop_bosch"
-        )
-    )
-
-    private fun completed(
-        id: Int,
-        workshop: String,
-        service: String,
-        month: Int,
-        day: Int,
-        costItems: List<CostItem>,
-        partnerId: String? = null
-    ) = Reservation(
-        id, workshop, service, "Honda HR-V", "B 1824 SM",
-        ReservationStatus.COMPLETED,
-        LocalDateTime.of(2026, month, day, 10, 0),
-        costItems,
-        R.drawable.am_photo_garasi,
-        partnerId = partnerId
-    )
-
-    fun byConversation(id: Int): Reservation? = reservations.find { it.conversationId == id }
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
 
     fun byTab(tab: ReservationTab): List<Reservation> {
         val result = reservations.filter { it.status in tab.statuses }
@@ -247,7 +188,6 @@ object ReservationRepository {
         return sorted.map(::withConversation)
     }
 
-<<<<<<< HEAD
     fun getAll(): List<Reservation> = reservations.map(::withConversation)
 
     // ---------- Pengubah data server -> model layar ----------
@@ -257,7 +197,12 @@ object ReservationRepository {
             val type = it.workshopService?.service.orEmpty()
             CostItem(serviceLabels[type] ?: type, toInt(it.bookedPrice))
         }
-        val workshopName = workshop?.name.orEmpty()
+        val partner = mitraId
+        val workshopName = if (partner != null) {
+            MitraAccountRepository.getById(partner)?.name ?: partner
+        } else {
+            workshop?.name.orEmpty()
+        }
         return Reservation(
             id = id,
             workshopName = workshopName,
@@ -277,51 +222,41 @@ object ReservationRepository {
             costItems = items,
             imageRes = imageFor(workshopName),
             notes = notes,
-            workshopId = workshop?.id ?: 0
+            workshopId = workshop?.id ?: workshopId ?: 0,
+            partnerId = partner ?: PartnerDirectory.idFor(workshopName),
+            customerName = user?.name?.takeIf { it.isNotBlank() } ?: "Customer AutoMate",
+            customerId = userId ?: user?.id ?: 0
         )
-=======
-    fun byTabForPartner(
-        partnerId: String,
-        tab: ReservationTab
-    ): List<Reservation> {
+    }
 
+    // ---------- Tampilan Mitra ----------
+
+    fun byTabForPartner(partnerId: String, tab: ReservationTab): List<Reservation> {
         val result = reservations.filter {
-            it.partnerId == partnerId &&
-                    it.status in tab.statuses
+            it.partnerId == partnerId && it.status in tab.statuses
         }
-
-        return if (tab == ReservationTab.COMPLETED) {
+        val sorted = if (tab == ReservationTab.COMPLETED) {
             result.sortedByDescending { it.appointmentAt }
         } else {
             result.sortedBy { it.appointmentAt }
         }
+        return sorted.map(::withConversation)
     }
 
-    fun updateStatus(
-        reservationId: Int,
-        newStatus: ReservationStatus
-    ): Boolean {
-        val index = reservations.indexOfFirst {
-            it.id == reservationId
+    // Hanya mengubah daftar lokal; untuk Mitra pakai mitraAction() yang memanggil server
+    fun updateStatus(reservationId: Int, newStatus: ReservationStatus): Boolean {
+        if (reservations.none { it.id == reservationId }) return false
+        reservations = reservations.map {
+            if (it.id != reservationId) it else it.copy(
+                status = newStatus,
+                progress = when (newStatus) {
+                    ReservationStatus.IN_PROGRESS -> 0
+                    ReservationStatus.COMPLETED -> 100
+                    else -> it.progress
+                }
+            )
         }
-
-        if (index == -1) return false
-
-        reservations[index] = reservations[index].copy(
-            status = newStatus,
-            progress = when (newStatus) {
-                ReservationStatus.IN_PROGRESS -> 0
-                ReservationStatus.COMPLETED -> 100
-                else -> reservations[index].progress
-            }
-        )
-
         return true
-    }
-
-    fun add(reservation: Reservation) {
-        reservations.add(reservation)
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
     }
 
     private fun toInt(value: String?): Int = value?.toDoubleOrNull()?.toInt() ?: 0

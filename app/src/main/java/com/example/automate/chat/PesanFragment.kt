@@ -83,7 +83,6 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             }
         }
 
-<<<<<<< HEAD
         view.findViewById<View>(R.id.liveCard).setOnClickListener { openLive() }
 
         view.findViewById<TextView>(R.id.btnMarkAllRead).setOnClickListener {
@@ -95,46 +94,17 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
         view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener { openLive() }
 
-        // Ambil data terbaru dari server selama halaman terlihat
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    ChatRepository.refreshConversations()
-                    render()
-                    delay(POLL_INTERVAL_MS)
+        // Ambil data terbaru dari server selama halaman terlihat (Customer dan Mitra)
+        run {
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        ChatRepository.refreshConversations()
+                        render()
+                        delay(POLL_INTERVAL_MS)
+                    }
                 }
             }
-=======
-        view.findViewById<View>(R.id.liveCard).setOnClickListener {
-            val live = mitraPartnerId?.let {
-                ChatRepository.liveConversationForPartner(it)
-            } ?: if (mitraPartnerId == null) {
-                ChatRepository.liveConversation()
-            } else {
-                null
-            }
-
-            live?.let { openChat(it.id) }
-        }
-
-        view.findViewById<TextView>(R.id.btnMarkAllRead).setOnClickListener {
-            mitraPartnerId?.let {
-                ChatRepository.markAllReadForPartner(it)
-            } ?: ChatRepository.markAllRead()
-            render()
-        }
-
-        view.findViewById<View>(R.id.btnAskMechanic).setOnClickListener {
-            val live = mitraPartnerId?.let {
-                ChatRepository.liveConversationForPartner(it)
-            } ?: if (mitraPartnerId == null) {
-                ChatRepository.liveConversation()
-            } else {
-                null
-            }
-
-            live?.let { openChat(it.id) }
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
         }
     }
 
@@ -155,7 +125,12 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
     }
 
     private fun openLive() {
-        val live = ChatRepository.liveConversation()
+        val partnerId = mitraPartnerId
+        val live = if (partnerId != null) {
+            ChatRepository.liveConversationForPartner(partnerId)
+        } else {
+            ChatRepository.liveConversation()
+        }
         if (live == null) {
             showMessage("Belum ada servis yang sedang berjalan")
         } else {
@@ -167,26 +142,6 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
         startActivity(ChatActivity.newIntent(requireContext(), conversationId))
     }
 
-<<<<<<< HEAD
-    private fun showFilterSheet() {
-        val sheet = AmSheet(
-            requireContext(), R.drawable.am_ic_header_filter,
-            "Filter Pesan", "Pilih percakapan yang ditampilkan"
-        )
-        chips.forEach { (filter, chip) ->
-            sheet.row(
-                chip.second,
-                value = if (filter == selectedFilter) "✓" else null
-            ) {
-                selectedFilter = filter
-                render()
-            }
-        }
-        sheet.show()
-    }
-
-=======
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
     private fun showMessage(message: String) {
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }

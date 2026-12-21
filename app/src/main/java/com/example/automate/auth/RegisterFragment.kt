@@ -12,11 +12,7 @@ import android.text.style.UnderlineSpan
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import com.example.automate.R
-import com.example.automate.data.repository.AuthRepository
-import com.google.android.material.button.MaterialButton
-import kotlinx.coroutines.launch
 import com.google.android.material.checkbox.MaterialCheckBox
 
 class RegisterDraft : ViewModel() { var password = "" }
@@ -42,8 +38,18 @@ class RegisterFragment : AuthFragment(R.layout.fragment_register) {
             val name = check(R.id.register_name_box, value(R.id.register_name).trim().length >= 2, "Isi nama lengkap Anda (minimal 2 karakter).")
             val phone = check(R.id.register_phone_box, AuthValidation.phone(value(R.id.register_phone)) != null, "Masukkan nomor Indonesia yang valid, contoh 81234567890.")
             val email = check(R.id.register_email_box, AuthValidation.email(value(R.id.register_email)), "Masukkan alamat email yang valid.")
-            val password = check(R.id.register_password_box, AuthValidation.password(value(R.id.register_password)), "Kata sandi minimal 8 karakter.")
-            if (name && phone && email && password) {
+            val password = check(R.id.register_password_box, AuthValidation.passwordError(value(R.id.register_password)) == null, AuthValidation.passwordError(value(R.id.register_password)).orEmpty())
+            val confirmMessage = AuthValidation.passwordError(
+                value(R.id.register_password),
+                value(R.id.register_confirm)
+            )
+            // Konfirmasi hanya dicek jika kata sandi utama sudah benar
+            val confirm = check(
+                R.id.register_confirm_box,
+                password && confirmMessage == null,
+                if (password) confirmMessage.orEmpty() else "Isi kata sandi dengan benar dulu."
+            )
+            if (name && phone && email && password && confirm) {
                 host.message(
                     "Registrasi Berhasil",
                     "Akun Customer berhasil didaftarkan."

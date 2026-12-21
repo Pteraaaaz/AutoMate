@@ -25,7 +25,7 @@
                 android:id="@+id/txtGreeting"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:text="Halo, Dimas!"
+                android:text="Halo!"
                 android:textStyle="bold"
                 android:textSize="35sp"
                 android:textColor="#17253B"/>

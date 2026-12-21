@@ -74,21 +74,8 @@ class ReservationAdapter(
 
         holder.image.setImageResource(item.imageRes)
         holder.status.text = statusLabel(item.status)
-<<<<<<< HEAD
         holder.date.text = item.appointmentAt.format(dateFormat)
-        holder.workshop.text = item.workshopName
-=======
-        holder.date.text = if (inProgress) {
-            "Est. 11:45 WIB"
-        } else {
-            item.appointmentAt.format(dateFormat)
-        }
-        holder.workshop.text = if (isMitra) {
-            item.customerName
-        } else {
-            item.workshopName
-        }
->>>>>>> b2440549ab7169251f2fdcbe740cbbf1094918cc
+        holder.workshop.text = if (isMitra) item.customerName else item.workshopName
         holder.service.text = item.serviceName
         holder.customer.visibility = View.GONE
 
@@ -120,6 +107,11 @@ class ReservationAdapter(
             holder.action.visibility = View.VISIBLE
 
             when (item.status) {
+                ReservationStatus.PENDING -> {
+                    holder.actionLabel.text = "Konfirmasi Reservasi"
+                    holder.actionIcon.setImageResource(R.drawable.am_ic_ask)
+                }
+
                 ReservationStatus.CONFIRMED -> {
                     holder.actionLabel.text = "Mulai Pengerjaan"
                     holder.actionIcon.setImageResource(R.drawable.am_ic_ask)

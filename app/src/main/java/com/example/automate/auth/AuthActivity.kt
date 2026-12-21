@@ -13,6 +13,7 @@ import com.example.automate.home.MainActivity
 import com.example.automate.R
 import com.example.automate.core.SessionManager
 import com.example.automate.core.UserRole
+import com.example.automate.data.model.AuthResponse
 import com.example.automate.mitra.MitraMainActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -115,6 +116,15 @@ class AuthActivity : AppCompatActivity() {
                 openDashboard(role)
             }
             .show()
+    }
+
+    // Login berhasil di backend: simpan token lalu buka beranda Customer
+    fun onAuthenticated(response: AuthResponse) {
+        SessionManager(this).saveLogin(
+            role = UserRole.CUSTOMER,
+            accessToken = response.access_token
+        )
+        openDashboard(UserRole.CUSTOMER)
     }
 
     private fun openDashboard(role: UserRole) {
