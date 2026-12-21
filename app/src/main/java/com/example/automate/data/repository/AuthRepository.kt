@@ -9,6 +9,7 @@ import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.example.automate.data.model.LoginRequest
 
 class AuthRepository(
     private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
@@ -78,4 +79,27 @@ class AuthRepository(
                 }
             }
         }
+    
+    suspend fun loginWithEmail(
+        email: String,
+        password: String
+    ): AuthResponse {
+
+        val response = ApiClient.authApi.loginWithEmail(
+            LoginRequest(
+                email = email,
+                password = password
+            )
+        )
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                response.errorBody()?.string()
+                    ?: "Login failed: ${response.code()}"
+            )
+        }
+
+        return response.body()
+            ?: throw Exception("Empty login response")
+    }
 }

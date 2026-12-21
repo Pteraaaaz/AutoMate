@@ -158,21 +158,4 @@ class AuthActivity : AppCompatActivity() {
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
-
-    /**
-     * Demo-only navigation. This does not create an authenticated session.
-     */
-    fun completeDemo(origin: String) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Simulasi $origin selesai")
-            .setMessage(
-                "Validasi lokal berhasil. Akun dan sesi autentikasi nyata " +
-                    "belum dibuat. Anda dapat melanjutkan ke pratinjau beranda."
-            )
-            .setNegativeButton("Tetap di sini", null)
-            .setPositiveButton("Buka Beranda Demo") { _, _ ->
-                openMainActivity()
-            }
-            .show()
-    }
 }

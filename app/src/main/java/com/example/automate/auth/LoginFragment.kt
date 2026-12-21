@@ -14,6 +14,14 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.automate.R
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputLayout
+import androidx.lifecycle.lifecycleScope
+import com.example.automate.data.repository.AuthRepository
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.launch
+
+private val authRepository by lazy {
+    AuthRepository()
+}
 
 class LoginDraft : ViewModel() {
     var emailMode = false
@@ -51,9 +59,37 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
         }
         view.findViewById<View>(R.id.to_register).setOnClickListener { host.open(RegisterFragment()) }
         view.findViewById<View>(R.id.login_submit).setOnClickListener {
-            val identity = validIdentity()
-            val password = check(R.id.login_password_box, AuthValidation.password(value(R.id.login_password)), "Kata sandi minimal 8 karakter.")
-            if (identity && password) host.completeDemo("login")
+
+            if (emailMode) {
+
+                val identity = validIdentity()
+
+                val passwordValid = check(
+                    R.id.login_password_box,
+                    AuthValidation.password(value(R.id.login_password)),
+                    "Kata sandi minimal 8 karakter."
+                )
+
+                if (identity && passwordValid) {
+                    loginWithEmail()
+                }
+
+            } else {
+
+                val phoneNumber = AuthValidation.phone(
+                    value(R.id.login_identity)
+                )
+
+                val identity = check(
+                    R.id.login_identity_box,
+                    phoneNumber != null,
+                    "Masukkan nomor Indonesia yang valid."
+                )
+
+                if (identity && phoneNumber != null) {
+                    otp(phoneNumber, "login")
+                }
+            }
         }
     }
 
@@ -79,6 +115,42 @@ class LoginFragment : AuthFragment(R.layout.fragment_login) {
     private fun validIdentity() = check(R.id.login_identity_box,
         if (emailMode) AuthValidation.email(value(R.id.login_identity)) else AuthValidation.phone(value(R.id.login_identity)) != null,
         if (emailMode) "Masukkan alamat email yang valid." else "Masukkan nomor Indonesia yang valid, contoh 81234567890.")
+
+    private fun loginWithEmail() {
+
+        val button = requireView()
+            .findViewById<MaterialButton>(R.id.login_submit)
+
+        button.isEnabled = false
+        button.text = "Memproses..."
+
+        viewLifecycleOwner.lifecycleScope.launch {
+
+            try {
+
+                val response = authRepository.loginWithEmail(
+                    email = value(R.id.login_identity).trim(),
+                    password = value(R.id.login_password)
+                )
+
+                // Save JWT and navigate to MainActivity.
+                host.onAuthenticated(response)
+
+            } catch (exception: Exception) {
+
+                if (isAdded) {
+                    host.message(
+                        "Login Gagal",
+                        exception.localizedMessage
+                            ?: "Tidak dapat masuk ke akun."
+                    )
+
+                    button.isEnabled = true
+                    button.text = "Masuk ke Akun"
+                }
+            }
+        }
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         if (view != null) captureIdentity()

@@ -1,4 +1,3 @@
-
 package com.example.automate.auth
 
 import android.os.Bundle
