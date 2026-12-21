@@ -5,6 +5,7 @@ data class UserProfileResponse(
     val name: String,
     val email: String,
     val phoneNumber: String?,
+    val role: String,
     val cars: List<ProfileCarResponse> = emptyList()
 )
 

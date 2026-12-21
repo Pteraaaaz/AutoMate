@@ -22,7 +22,7 @@ abstract class AuthFragment(layout: Int) : Fragment(layout) {
         super.onViewCreated(view, savedInstanceState)
         listOf(R.id.google to "Google", R.id.apple to "Apple ID", R.id.forgot to "Pemulihan sandi").forEach { (id, name) ->
             view.findViewById<View>(id)?.setOnClickListener {
-                host.message(name, "$name belum terhubung ke layanan autentikasi. Silakan gunakan formulir demo lokal.")
+                host.message(name, "$name belum terhubung ke layanan autentikasi. Silakan gunakan login email dan kata sandi.")
             }
         }
     }
