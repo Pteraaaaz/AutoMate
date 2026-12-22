@@ -25,13 +25,41 @@ class AuthInterceptor(
         }
 
         val token = sessionManager.getAccessToken()
-            ?: return chain.proceed(originalRequest)
+
+        android.util.Log.d(
+            "AuthInterceptor",
+            "Request: ${originalRequest.url.encodedPath}"
+        )
+
+        android.util.Log.d(
+            "AuthInterceptor",
+            "Token exists: ${!token.isNullOrBlank()}"
+        )
+
+        android.util.Log.d(
+            "AuthInterceptor",
+            "Logged in: ${sessionManager.isLoggedIn()}"
+        )
+
+        if (token.isNullOrBlank()) {
+            android.util.Log.e(
+                "AuthInterceptor",
+                "No access token found!"
+            )
+
+            return chain.proceed(originalRequest)
+        }
 
         val authenticatedRequest = originalRequest.newBuilder()
             .header("Authorization", "Bearer $token")
             .build()
 
         val response = chain.proceed(authenticatedRequest)
+
+        android.util.Log.d(
+            "AuthInterceptor",
+            "HTTP response: ${response.code}"
+        )
 
         // Token kedaluwarsa atau tidak valid: keluarkan akun dan arahkan ke halaman login
         if (response.code == 401 && sessionManager.isLoggedIn()) {

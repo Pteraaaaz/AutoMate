@@ -139,11 +139,13 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
 
     private fun openLive() {
         val partnerId = mitraPartnerId
-        val live = if (partnerId != null) {
-            ChatRepository.liveConversationForPartner(partnerId)
+
+        val live = if (mitraPartnerId != null) {
+            ChatRepository.liveConversationForPartner(mitraPartnerId!!)
         } else {
             ChatRepository.liveConversation()
         }
+
         if (live == null) {
             showMessage("Belum ada servis yang sedang berjalan")
         } else {
@@ -226,14 +228,27 @@ class PesanFragment : Fragment(R.layout.fragment_pesan) {
             unread.visibility = if (live.unread > 0) View.VISIBLE else View.GONE
         }
 
-        val items = mitraPartnerId?.let {
-            ChatRepository.listForPartner(it, selectedFilter, query)
-        } ?: if (arguments?.containsKey(ARG_PARTNER_ID) == false) {
-            ChatRepository.list(selectedFilter, query)
+
+        val items = if (mitraPartnerId != null) {
+            ChatRepository.listForPartner(
+                mitraPartnerId!!,
+                selectedFilter,
+                query
+            )
         } else {
-            emptyList()
+            ChatRepository.list(selectedFilter, query)
         }
+
         adapter.submit(items)
+        android.util.Log.d(
+            "PesanFragment",
+            "Items displayed: ${items.size}"
+        )
+
+        android.util.Log.d(
+            "PesanFragment",
+            "Selected filter: $selectedFilter"
+        )
 
         view.findViewById<View>(R.id.txtConversationEmpty).visibility =
             if (items.isEmpty() && !showLive) View.VISIBLE else View.GONE

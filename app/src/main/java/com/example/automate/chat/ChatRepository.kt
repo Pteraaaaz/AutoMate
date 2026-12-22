@@ -17,6 +17,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import retrofit2.Response
+import java.util.concurrent.CancellationException
 
 // Semua data chat berasal dari backend. Objek ini hanya menyimpan salinan
 // terakhir supaya layar bisa langsung tampil sambil menunggu data terbaru.
@@ -33,14 +34,34 @@ object ChatRepository {
 
     // ---------- Panggilan ke server ----------
 
-    private suspend fun <T> call(block: suspend () -> Response<T>): Response<T>? =
-        try {
-            block()
-        } catch (_: IOException) {
-            null
-        } catch (_: RuntimeException) {
+
+    private suspend fun <T> call(
+        block: suspend () -> Response<T>
+    ): Response<T>? {
+        return try {
+            val response = block()
+
+            if (!response.isSuccessful) {
+                android.util.Log.e(
+                    "ChatRepository",
+                    "HTTP ${response.code()}: ${response.errorBody()?.string()}"
+                )
+            }
+
+            response
+        } catch (e: CancellationException) {
+            // Preserve normal coroutine cancellation.
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "ChatRepository",
+                "Chat request failed: ${e.message}",
+                e
+            )
             null
         }
+    }
+
 
     // Partner ID jika yang login adalah Mitra; Mitra memakai daftar chat milik bengkelnya
     private val mitraId: String? get() = ApiClient.partnerId()
@@ -51,14 +72,69 @@ object ChatRepository {
         messageCache.clear()
     }
 
+
     suspend fun refreshConversations(): Boolean {
+        android.util.Log.d(
+            "ChatRepository",
+            "Refreshing conversations..."
+        )
+
         val response = call {
-            if (mitraId != null) api.workshopConversations() else api.conversations()
+            if (mitraId != null) {
+                api.workshopConversations()
+            } else {
+                api.conversations()
+            }
         }
-        val body = response?.takeIf { it.isSuccessful }?.body() ?: return false
+
+        if (response == null) {
+            android.util.Log.e("ChatRepository", "Response is NULL")
+            return false
+        }
+
+        android.util.Log.d(
+            "ChatRepository",
+            "HTTP status: ${response.code()}"
+        )
+
+        if (!response.isSuccessful) {
+            android.util.Log.e(
+                "ChatRepository",
+                "API failed: ${response.code()}"
+            )
+            return false
+        }
+
+        val body = response.body()
+
+        android.util.Log.d(
+            "ChatRepository",
+            "Backend conversation count: ${body?.size ?: 0}"
+        )
+
+        body?.forEach {
+            android.util.Log.d(
+                "ChatRepository",
+                "Conversation ID=${it.id}, name=${it.name}, " +
+                        "isLive=${it.isLive}, kind=${it.kind}"
+            )
+        }
+
+        if (body == null) {
+            android.util.Log.e("ChatRepository", "Response body is NULL")
+            return false
+        }
+
         conversations = body.map { it.toConversation() }
+
+        android.util.Log.d(
+            "ChatRepository",
+            "Stored conversation count: ${conversations.size}"
+        )
+
         return true
     }
+
 
     suspend fun loadMessages(id: Int): Boolean {
         val body = call { api.messages(id) }?.takeIf { it.isSuccessful }?.body()
