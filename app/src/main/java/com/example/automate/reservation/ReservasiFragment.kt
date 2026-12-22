@@ -275,6 +275,7 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
         // Towing adapter
         // -----------------------------------------------------
 
+
         towingAdapter = TowingRequestAdapter(
 
             onDetailClick = { request ->
@@ -283,8 +284,15 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
             onCancelClick = { request ->
                 cancelTowingRequest(request)
+            },
+
+            isMitra = mitraPartnerId != null,
+
+            onMitraAction = { request ->
+                showMitraTowingAction(request)
             }
         )
+
 
         // -----------------------------------------------------
         // Initial adapter
@@ -306,12 +314,8 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             view.findViewById<View>(R.id.layoutReservationType)
 
         // Hide selector for Mitra.
-        if (mitraPartnerId != null) {
-            layoutReservationType.visibility = View.GONE
-            selectedType = ReservationType.SERVICE
-        } else {
-            layoutReservationType.visibility = View.VISIBLE
-        }
+        // Show Service / Towing selector for both roles.
+        layoutReservationType.visibility = View.VISIBLE
 
         fun updateTypeSelector() {
 
@@ -364,13 +368,11 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
         btnTowingType.setOnClickListener {
 
-            if (mitraPartnerId != null) return@setOnClickListener
-
             selectedType = ReservationType.TOWING
 
             updateTypeSelector()
 
-            loadTowingHistory()
+            loadTowingRequests()
         }
 
         updateTypeSelector()
@@ -468,8 +470,11 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
                         if (selectedType == ReservationType.TOWING) {
 
-                            towingRequests =
+                            towingRequests = if (mitraPartnerId != null) {
+                                towingRepository.getProviderRequests()
+                            } else {
                                 towingRepository.getMyRequests()
+                            }
 
                             renderTowingHistory()
 
@@ -522,11 +527,13 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
                         if (selectedType == ReservationType.TOWING) {
 
-                            towingRequests =
+                            towingRequests = if (mitraPartnerId != null) {
+                                towingRepository.getProviderRequests()
+                            } else {
                                 towingRepository.getMyRequests()
+                            }
 
                             renderTowingHistory()
-
                         } else {
 
                             coroutineScope {
@@ -654,14 +661,23 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
     // TOWING HISTORY
     // =========================================================
 
-    private fun loadTowingHistory() {
+
+    private fun loadTowingRequests() {
 
         viewLifecycleOwner.lifecycleScope.launch {
 
             try {
 
-                towingRequests =
+                towingRequests = if (mitraPartnerId != null) {
+
+                    // Mitra: incoming requests for their provider.
+                    towingRepository.getProviderRequests()
+
+                } else {
+
+                    // Customer: their own towing history.
                     towingRepository.getMyRequests()
+                }
 
                 renderTowingHistory()
 
@@ -670,13 +686,14 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
                 if (!isAdded) return@launch
 
                 showMessage(
-                    "Gagal memuat riwayat towing: ${e.message}"
+                    "Gagal memuat permintaan towing: ${e.message}"
                 )
 
                 renderTowingHistory()
             }
         }
     }
+
 
 
     private fun renderTowingHistory() {
@@ -800,6 +817,210 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
     }
 
 
+    private fun showMitraTowingAction(
+        request: TowingRequestResponse
+    ) {
+
+        when (request.status.uppercase()) {
+
+            "REQUESTED" -> {
+
+                AlertDialog.Builder(requireContext())
+                    .setTitle("Permintaan Towing")
+                    .setMessage(
+                        "Apakah Anda ingin menerima permintaan towing ini?"
+                    )
+                    .setPositiveButton("Terima") { _, _ ->
+                        updateMitraTowingStatus(
+                            request,
+                            "ACCEPTED"
+                        )
+                    }
+                    .setNegativeButton("Tolak") { _, _ ->
+                        updateMitraTowingStatus(
+                            request,
+                            "REJECTED"
+                        )
+                    }
+                    .setNeutralButton("Batal", null)
+                    .show()
+            }
+
+            "ACCEPTED" -> {
+
+                confirmMitraStatusUpdate(
+                    request,
+                    "DRIVER_EN_ROUTE",
+                    "Kirim Driver",
+                    "Konfirmasi bahwa driver sedang menuju lokasi customer?"
+                )
+            }
+
+            "DRIVER_EN_ROUTE" -> {
+
+                confirmMitraStatusUpdate(
+                    request,
+                    "ARRIVED",
+                    "Driver Telah Tiba",
+                    "Konfirmasi bahwa driver sudah sampai di lokasi?"
+                )
+            }
+
+            "ARRIVED" -> {
+
+                confirmMitraStatusUpdate(
+                    request,
+                    "IN_PROGRESS",
+                    "Mulai Towing",
+                    "Apakah proses towing sudah dimulai?"
+                )
+            }
+
+            "IN_PROGRESS" -> {
+
+                showCompleteTowingDialog(request)
+            }
+        }
+    }
+
+
+    private fun confirmMitraStatusUpdate(
+        request: TowingRequestResponse,
+        nextStatus: String,
+        title: String,
+        message: String
+    ) {
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Konfirmasi") { _, _ ->
+
+                updateMitraTowingStatus(
+                    request,
+                    nextStatus
+                )
+            }
+            .show()
+    }
+
+
+    private fun showCompleteTowingDialog(
+        request: TowingRequestResponse
+    ) {
+
+        val priceInput = EditText(requireContext()).apply {
+            hint = "Contoh: 250000"
+            inputType =
+                android.text.InputType.TYPE_CLASS_NUMBER or
+                        android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+
+            setPadding(32, 24, 32, 24)
+        }
+
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 8, 40, 0)
+
+            addView(priceInput)
+        }
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle("Selesaikan Towing")
+            .setMessage("Masukkan harga akhir towing dalam Rupiah.")
+            .setView(container)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Selesaikan", null)
+            .create()
+
+        dialog.setOnShowListener {
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val priceText =
+                        priceInput.text.toString().trim()
+
+                    val finalPrice = priceText.toDoubleOrNull()
+
+                    if (finalPrice == null || finalPrice < 0) {
+
+                        priceInput.error =
+                            "Masukkan harga yang valid"
+
+                        return@setOnClickListener
+                    }
+
+                    dialog.dismiss()
+
+                    updateMitraTowingStatus(
+                        request = request,
+                        status = "COMPLETED",
+                        finalPrice = finalPrice
+                    )
+                }
+        }
+
+        dialog.show()
+    }
+
+
+    private fun updateMitraTowingStatus(
+        request: TowingRequestResponse,
+        status: String,
+        finalPrice: Double? = null
+    ) {
+
+        viewLifecycleOwner.lifecycleScope.launch {
+
+            try {
+
+                towingRepository.updateRequestStatus(
+                    id = request.id,
+                    status = status,
+                    finalPrice = finalPrice
+                )
+
+                showMessage(
+                    when (status) {
+
+                        "ACCEPTED" ->
+                            "Permintaan towing berhasil diterima"
+
+                        "REJECTED" ->
+                            "Permintaan towing berhasil ditolak"
+
+                        "DRIVER_EN_ROUTE" ->
+                            "Driver sedang menuju lokasi"
+
+                        "ARRIVED" ->
+                            "Driver telah tiba"
+
+                        "IN_PROGRESS" ->
+                            "Proses towing dimulai"
+
+                        "COMPLETED" ->
+                            "Towing berhasil diselesaikan"
+
+                        else ->
+                            "Status towing berhasil diperbarui"
+                    }
+                )
+
+                loadTowingRequests()
+
+            } catch (e: Exception) {
+
+                showMessage(
+                    "Gagal memperbarui towing: ${e.message}"
+                )
+            }
+        }
+    }
+
+
+
     private fun cancelTowingRequest(
         request: TowingRequestResponse
     ) {
@@ -826,7 +1047,7 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
                             "Permintaan towing berhasil dibatalkan"
                         )
 
-                        loadTowingHistory()
+                        loadTowingRequests()
 
                     } catch (e: Exception) {
 
@@ -851,27 +1072,41 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
             "Rp ${String.format("%,.0f", it)}"
         } ?: "Belum tersedia"
 
+        val customerInfo = if (mitraPartnerId != null) {
+            """
+    Customer:
+    ${request.customer?.name ?: "Tidak tersedia"}
+
+    Nomor Telepon:
+    ${request.customer?.phoneNumber ?: "-"}
+    """
+        } else {
+            ""
+        }
+
         val message = """
-            Status: ${request.status}
+    Status: ${request.status}
 
-            Lokasi Penjemputan:
-            ${request.pickupAddress}
+    $customerInfo
 
-            Tujuan:
-            ${request.destinationAddress}
+    Lokasi Penjemputan:
+    ${request.pickupAddress}
 
-            Kendaraan:
-            ${request.vehicleDescription}
+    Tujuan:
+    ${request.destinationAddress ?: "Belum ditentukan"}
 
-            Catatan:
-            ${request.notes ?: "-"}
+    Kendaraan:
+    ${request.vehicleDescription}
 
-            Harga:
-            $priceText
+    Catatan:
+    ${request.notes ?: "-"}
 
-            Dibuat:
-            ${request.createdAt}
-        """.trimIndent()
+    Harga:
+    $priceText
+
+    Dibuat:
+    ${request.createdAt}
+""".trimIndent()
 
         AlertDialog.Builder(requireContext())
 
@@ -1175,24 +1410,10 @@ class ReservasiFragment : Fragment(R.layout.fragment_reservasi) {
 
         if (selectedType == ReservationType.TOWING) {
             if (view != null) {
-                loadTowingHistory()
+                loadTowingRequests()
             }
         } else {
             refreshReservations?.invoke()
-        }
-
-        view?.findViewById<ShapeableImageView>(
-            R.id.btnHeaderProfile
-        )?.let { image ->
-
-            val savedImage =
-                ProfileStorage.getProfileImage(requireContext())
-
-            if (savedImage != null) {
-                image.setImageURI(savedImage)
-            } else {
-                image.setImageResource(R.drawable.am_profile)
-            }
         }
     }
 

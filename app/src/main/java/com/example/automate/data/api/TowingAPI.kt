@@ -3,6 +3,7 @@ package com.example.automate.data.api
 import com.example.automate.data.model.CreateTowingRequestDto
 import com.example.automate.data.model.TowingProviderResponse
 import com.example.automate.data.model.TowingRequestResponse
+import com.example.automate.data.model.UpdateTowingStatusDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -37,4 +38,16 @@ interface TowingApi {
     suspend fun cancelRequest(
         @Path("id") id: Int
     ): Response<TowingRequestResponse>
+
+
+    @GET("towing/provider/requests")
+    suspend fun getProviderRequests():
+            Response<List<TowingRequestResponse>>
+
+    @PATCH("towing/provider/requests/{id}/status")
+    suspend fun updateRequestStatus(
+        @Path("id") id: Int,
+        @Body request: UpdateTowingStatusDto
+    ): Response<TowingRequestResponse>
+
 }

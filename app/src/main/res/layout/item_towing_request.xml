@@ -66,6 +66,17 @@
         android:layout_marginTop="12dp" />
 
     <TextView
+        android:id="@+id/txtTowingCustomer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Customer information"
+        android:textSize="13sp"
+        android:textColor="@color/am_text"
+        android:visibility="gone"
+        android:layout_marginTop="8dp" />
+
+
+    <TextView
         android:id="@+id/txtTowingDate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

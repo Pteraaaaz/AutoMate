@@ -48,9 +48,7 @@ class TowingAdapter(
             itemView.findViewById(R.id.btnCallTowing)
 
         fun bind(towing: Towing) {
-
             imgTowing.setImageResource(towing.imageRes)
-
             txtTowingName.text = towing.name
 
             txtTowingRating.text = towing.rating?.let {
@@ -64,7 +62,6 @@ class TowingAdapter(
                 .format(towing.startingPrice)
 
             txtTowingPrice.text = "Mulai dari $formattedPrice"
-
             txtTowingETA.visibility = View.GONE
 
             if (towing.isAvailable) {
@@ -81,7 +78,6 @@ class TowingAdapter(
 
                 btnCallTowing.isEnabled = true
                 btnCallTowing.text = "Panggil Derek"
-
             } else {
                 txtTowingAvailability.text = "● Tidak tersedia"
 

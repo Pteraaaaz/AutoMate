@@ -26,14 +26,28 @@ data class CreateTowingRequestDto(
     val notes: String? = null
 )
 
+
+data class TowingCustomerResponse(
+    val id: Int,
+    val name: String,
+    val phoneNumber: String?
+)
+
+data class UpdateTowingStatusDto(
+    val status: String,
+    val finalPrice: Double? = null
+)
+
 data class TowingRequestResponse(
     val id: Int,
     val pickupAddress: String,
-    val destinationAddress: String,
+    val destinationAddress: String?,
     val vehicleDescription: String,
     val notes: String?,
     val estimatedPrice: Double?,
     val finalPrice: Double?,
     val status: String,
-    val createdAt: String
+    val createdAt: String,
+    val customer: TowingCustomerResponse? = null
 )
+

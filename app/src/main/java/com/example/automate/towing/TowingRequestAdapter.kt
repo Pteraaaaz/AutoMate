@@ -10,9 +10,10 @@ import com.example.automate.data.model.TowingRequestResponse
 
 class TowingRequestAdapter(
     private val onDetailClick: (TowingRequestResponse) -> Unit,
-    private val onCancelClick: (TowingRequestResponse) -> Unit
+    private val onCancelClick: (TowingRequestResponse) -> Unit,
+    private val isMitra: Boolean = false,
+    private val onMitraAction: ((TowingRequestResponse) -> Unit)? = null
 ) : RecyclerView.Adapter<TowingRequestAdapter.TowingViewHolder>() {
-
     private var requests: List<TowingRequestResponse> = emptyList()
 
     fun submit(items: List<TowingRequestResponse>) {
@@ -64,7 +65,8 @@ class TowingRequestAdapter(
 
         holder.status.text = statusLabel(item.status)
         holder.pickup.text = item.pickupAddress
-        holder.destination.text = item.destinationAddress
+        holder.destination.text =
+            item.destinationAddress ?: "Belum ditentukan"
         holder.vehicle.text = item.vehicleDescription
         holder.date.text = item.createdAt
 
@@ -76,23 +78,47 @@ class TowingRequestAdapter(
             "Menunggu estimasi harga"
         }
 
-        val normalizedStatus = item.status.uppercase()
-
-        holder.cancel.visibility =
-            if (normalizedStatus == "REQUESTED" ||
-                normalizedStatus == "ACCEPTED"
-            ) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
-
         holder.itemView.setOnClickListener {
             onDetailClick(item)
         }
 
-        holder.cancel.setOnClickListener {
-            onCancelClick(item)
+        if (isMitra) {
+
+            // Mitra action buttons
+            val actionText = when (item.status.uppercase()) {
+                "REQUESTED" -> "Terima / Tolak"
+                "ACCEPTED" -> "Kirim Driver"
+                "DRIVER_EN_ROUTE" -> "Driver Telah Tiba"
+                "ARRIVED" -> "Mulai Towing"
+                "IN_PROGRESS" -> "Selesaikan Towing"
+                else -> null
+            }
+
+            if (actionText != null) {
+                holder.cancel.visibility = View.VISIBLE
+                holder.cancel.text = actionText
+
+                holder.cancel.setOnClickListener {
+                    onMitraAction?.invoke(item)
+                }
+            } else {
+                holder.cancel.visibility = View.GONE
+            }
+
+        } else {
+
+            // Customer cancellation button
+            val canCancel = item.status.uppercase() in
+                    listOf("REQUESTED", "ACCEPTED")
+
+            holder.cancel.visibility =
+                if (canCancel) View.VISIBLE else View.GONE
+
+            holder.cancel.text = "Batalkan"
+
+            holder.cancel.setOnClickListener {
+                onCancelClick(item)
+            }
         }
     }
 

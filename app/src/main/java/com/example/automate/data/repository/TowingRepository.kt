@@ -1,6 +1,7 @@
 
 package com.example.automate.data.repository
 
+import com.example.automate.data.model.UpdateTowingStatusDto
 import com.example.automate.data.api.ApiClient
 import com.example.automate.data.model.TowingProviderResponse
 import com.example.automate.data.model.CreateTowingRequestDto
@@ -79,4 +80,47 @@ class TowingRepository {
         return response.body()
             ?: throw Exception("Cancellation response was empty")
     }
+
+
+    suspend fun getProviderRequests(): List<TowingRequestResponse> {
+
+        val response = ApiClient.towingApi.getProviderRequests()
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                response.errorBody()?.string()
+                    ?: "Failed to load incoming towing requests: ${response.code()}"
+            )
+        }
+
+        return response.body() ?: emptyList()
+    }
+
+    suspend fun updateRequestStatus(
+        id: Int,
+        status: String,
+        finalPrice: Double? = null
+    ): TowingRequestResponse {
+
+        val request = UpdateTowingStatusDto(
+            status = status,
+            finalPrice = finalPrice
+        )
+
+        val response = ApiClient.towingApi.updateRequestStatus(
+            id,
+            request
+        )
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                response.errorBody()?.string()
+                    ?: "Failed to update towing request: ${response.code()}"
+            )
+        }
+
+        return response.body()
+            ?: throw Exception("Towing update response was empty")
+    }
+
 }
