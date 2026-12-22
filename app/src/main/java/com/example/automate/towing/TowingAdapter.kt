@@ -10,6 +10,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.automate.R
 import com.example.automate.towing.Towing
 import com.google.android.material.button.MaterialButton
+import java.text.NumberFormat
+import java.util.Locale
 
 class TowingAdapter(
     private val onCall: (Towing) -> Unit,
@@ -46,20 +48,24 @@ class TowingAdapter(
             itemView.findViewById(R.id.btnCallTowing)
 
         fun bind(towing: Towing) {
+
             imgTowing.setImageResource(towing.imageRes)
 
             txtTowingName.text = towing.name
-            txtTowingRating.text =
-                "★ ${towing.rating} (${towing.reviewCount} ulasan)"
 
-            txtTowingDistance.text =
-                "${towing.distance} dari lokasi kamu"
+            txtTowingRating.text = towing.rating?.let {
+                "★ ${"%.1f".format(it)}"
+            } ?: "Belum ada rating"
 
-            txtTowingPrice.text =
-                "Mulai dari ${towing.startingPrice}"
+            txtTowingDistance.text = towing.address
 
-            txtTowingETA.text =
-                "Estimasi tiba: ${towing.estimatedArrival}"
+            val formattedPrice = NumberFormat
+                .getCurrencyInstance(Locale("id", "ID"))
+                .format(towing.startingPrice)
+
+            txtTowingPrice.text = "Mulai dari $formattedPrice"
+
+            txtTowingETA.visibility = View.GONE
 
             if (towing.isAvailable) {
                 txtTowingAvailability.text =
@@ -75,6 +81,7 @@ class TowingAdapter(
 
                 btnCallTowing.isEnabled = true
                 btnCallTowing.text = "Panggil Derek"
+
             } else {
                 txtTowingAvailability.text = "● Tidak tersedia"
 
@@ -86,12 +93,10 @@ class TowingAdapter(
                 btnCallTowing.text = "Tidak Tersedia"
             }
 
-            // Klik kartu untuk membuka detail
             itemView.setOnClickListener {
                 onDetail(towing)
             }
 
-            // Klik tombol panggil derek
             btnCallTowing.setOnClickListener {
                 if (towing.isAvailable) {
                     onCall(towing)

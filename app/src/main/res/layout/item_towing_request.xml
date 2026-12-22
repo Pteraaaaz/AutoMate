@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/am_card">
+
+    <TextView
+        android:id="@+id/txtTowingStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Menunggu Konfirmasi"
+        android:textStyle="bold"
+        android:textSize="13sp"
+        android:textColor="@color/am_text"
+        android:padding="8dp"
+        android:background="@drawable/am_pill"
+        android:backgroundTint="@color/am_blue_soft" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Lokasi Penjemputan"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:layout_marginTop="14dp"
+        android:textColor="@color/am_muted" />
+
+    <TextView
+        android:id="@+id/txtTowingPickup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Pickup address"
+        android:textSize="14sp"
+        android:textColor="@color/am_text"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tujuan"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"
+        android:textColor="@color/am_muted" />
+
+    <TextView
+        android:id="@+id/txtTowingDestination"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Destination address"
+        android:textSize="14sp"
+        android:textColor="@color/am_text"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/txtTowingVehicle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Vehicle description"
+        android:textSize="13sp"
+        android:textColor="@color/am_muted"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/txtTowingDate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Request date"
+        android:textSize="12sp"
+        android:textColor="@color/am_muted"
+        android:layout_marginTop="6dp" />
+
+    <TextView
+        android:id="@+id/txtTowingPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Rp 0"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="@color/am_text"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/btnCancelTowing"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:gravity="center"
+        android:text="Batalkan Permintaan"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="@color/am_text"
+        android:background="@drawable/am_pill"
+        android:backgroundTint="@color/am_blue_soft"
+        android:layout_marginTop="12dp" />
+
+</LinearLayout>

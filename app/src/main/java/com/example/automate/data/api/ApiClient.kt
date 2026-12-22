@@ -92,4 +92,7 @@ object ApiClient {
     val reviewApi: ReviewApi by lazy {
         retrofit.create(ReviewApi::class.java)
     }
+    val towingApi: TowingApi by lazy {
+        retrofit.create(TowingApi::class.java)
+    }
 }

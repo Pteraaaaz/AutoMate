@@ -1,7 +1,5 @@
 package com.example.automate.fragments
 
-import com.example.automate.chat.ChatLauncher
-import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -9,24 +7,31 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.automate.chat.ChatActivity
-import com.example.automate.chat.ChatRepository
+import com.example.automate.R
+import com.example.automate.adapters.TowingAdapter
+import com.example.automate.data.model.TowingProviderResponse
+import com.example.automate.data.repository.TowingRepository
 import com.example.automate.notification.NotificationActivity
 import com.example.automate.profile.ProfileActivity
 import com.example.automate.profile.ProfileStorage
-import com.example.automate.R
 import com.example.automate.towing.Towing
 import com.example.automate.towing.TowingDetailActivity
-import com.example.automate.adapters.TowingAdapter
+import kotlinx.coroutines.launch
 
 class TowingFragment : Fragment(R.layout.fragment_towing) {
 
-    private lateinit var towingAdapter: TowingAdapter
+    private val repository = TowingRepository()
 
-    private lateinit var towingList: List<Towing>
+    private lateinit var towingAdapter: TowingAdapter
+    private lateinit var searchInput: EditText
+
+    private var towingList: List<Towing> = emptyList()
 
     override fun onViewCreated(
         view: View,
@@ -34,9 +39,20 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        val profileImage = view.findViewById<ImageView>(R.id.btnProfileTowing)
+        setupProfile(view)
+        setupRecyclerView(view)
+        setupSearch(view)
+        setupButtons(view)
 
-        val savedImage = ProfileStorage.getProfileImage(requireContext())
+        loadTowingProviders()
+    }
+
+    private fun setupProfile(view: View) {
+        val profileImage =
+            view.findViewById<ImageView>(R.id.btnProfileTowing)
+
+        val savedImage =
+            ProfileStorage.getProfileImage(requireContext())
 
         if (savedImage != null) {
             profileImage.setImageURI(savedImage)
@@ -45,65 +61,31 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
         }
 
         profileImage.setOnClickListener {
-            startActivity(Intent(requireContext(), ProfileActivity::class.java))
+            startActivity(
+                Intent(requireContext(), ProfileActivity::class.java)
+            )
         }
+    }
 
-        setupRecyclerView(view)
-        loadDummyTowing()
-        setupSearch(view)
-
+    private fun setupButtons(view: View) {
         view.findViewById<View>(R.id.btnNotificationTowing)
             .setOnClickListener {
                 startActivity(
                     Intent(requireContext(), NotificationActivity::class.java)
                 )
             }
-
-        view.findViewById<View>(R.id.btnProfileTowing)
-            .setOnClickListener {
-                startActivity(
-                    Intent(requireContext(), ProfileActivity::class.java)
-                )
-            }
     }
 
-
     private fun setupRecyclerView(view: View) {
-        val rvTowing = view.findViewById<RecyclerView>(R.id.rvTowing)
+        val rvTowing =
+            view.findViewById<RecyclerView>(R.id.rvTowing)
 
         towingAdapter = TowingAdapter(
             onCall = { towing ->
-                ChatLauncher.open(
-                    requireContext(),
-                    viewLifecycleOwner.lifecycleScope,
-                    towing.name,
-                    kind = "TOWING",
-                    showTowingForm = true
-                )
+                openTowingDetail(towing)
             },
-
             onDetail = { towing ->
-                val intent = Intent(
-                    requireContext(),
-                    TowingDetailActivity::class.java
-                ).apply {
-                    putExtra("towing_id", towing.id)
-                    putExtra("towing_name", towing.name)
-                    putExtra("towing_image", towing.imageRes)
-                    putExtra("towing_rating", towing.rating.toFloat())
-                    putExtra("towing_review_count", towing.reviewCount)
-                    putExtra("towing_distance", towing.distance)
-                    putExtra("towing_price", towing.startingPrice)
-                    putExtra("towing_available", towing.isAvailable)
-                    putExtra("towing_24_hours", towing.isOpen24Hours)
-                    putExtra("towing_eta", towing.estimatedArrival)
-                    putStringArrayListExtra(
-                        "towing_services",
-                        ArrayList(towing.services)
-                    )
-                }
-
-                startActivity(intent)
+                openTowingDetail(towing)
             }
         )
 
@@ -115,84 +97,101 @@ class TowingFragment : Fragment(R.layout.fragment_towing) {
         }
     }
 
+    private fun loadTowingProviders() {
 
-    private fun loadDummyTowing() {
-        towingList = listOf(
-            Towing(
-                id = 1,
-                name = "Auto Rescue Express",
-                imageRes = R.drawable.ic_towing,
-                rating = 4.9,
-                reviewCount = 128,
-                distance = "1.2 km",
-                startingPrice = "Rp150.000",
-                isAvailable = true,
-                isOpen24Hours = true,
-                estimatedArrival = "10-15 menit",
-                services = listOf("Derek Mobil", "Bantuan Darurat")
-            ),
-            Towing(
-                id = 2,
-                name = "Bengkel Towing Sejahtera",
-                imageRes = R.drawable.ic_towing,
-                rating = 4.7,
-                reviewCount = 86,
-                distance = "2.5 km",
-                startingPrice = "Rp175.000",
-                isAvailable = true,
-                isOpen24Hours = true,
-                estimatedArrival = "15-20 menit",
-                services = listOf("Derek Mobil", "Derek Motor")
-            ),
-            Towing(
-                id = 3,
-                name = "Mitra Derek Indonesia",
-                imageRes = R.drawable.ic_towing,
-                rating = 4.6,
-                reviewCount = 54,
-                distance = "3.8 km",
-                startingPrice = "Rp200.000",
-                isAvailable = false,
-                isOpen24Hours = true,
-                estimatedArrival = "20-30 menit",
-                services = listOf("Derek Mobil")
-            )
+        viewLifecycleOwner.lifecycleScope.launch {
+
+            try {
+                val providers = repository.getProviders()
+
+                towingList = providers.map { provider ->
+                    provider.toTowing()
+                }
+
+                applySearch(searchInput.text.toString())
+
+            } catch (e: Exception) {
+                if (!isAdded) return@launch
+
+                Toast.makeText(
+                    requireContext(),
+                    e.message ?: "Gagal memuat penyedia derek.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun TowingProviderResponse.toTowing(): Towing {
+        return Towing(
+            id = id,
+            name = name,
+            imageRes = R.drawable.ic_towing,
+            rating = rating,
+            distance = "-",
+            startingPrice = startingPrice,
+            address = address,
+            description = description,
+            phoneNumber = phoneNumber,
+            isAvailable = isAvailable,
+            isOpen24Hours = isOpen24Hours
         )
-
-        towingAdapter.submitList(towingList)
     }
 
     private fun setupSearch(view: View) {
-        val search = view.findViewById<EditText>(
-            R.id.edtSearchTowing
-        )
+        searchInput = view.findViewById(R.id.edtSearchTowing)
 
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(
-                s: CharSequence?, start: Int, count: Int, after: Int
-            ) {}
+        searchInput.addTextChangedListener(
+            object : TextWatcher {
 
-            override fun onTextChanged(
-                s: CharSequence?, start: Int, before: Int, count: Int
-            ) {
-                val keyword = s.toString().trim()
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {}
 
-                val filteredList = towingList.filter {
-                    it.name.contains(keyword, ignoreCase = true)
+                override fun onTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int
+                ) {
+                    applySearch(s?.toString().orEmpty())
                 }
 
-                towingAdapter.submitList(filteredList)
+                override fun afterTextChanged(s: Editable?) {}
             }
+        )
+    }
 
-            override fun afterTextChanged(s: Editable?) {}
-        })
+    private fun applySearch(keyword: String) {
+        val filtered = towingList.filter {
+            it.name.contains(keyword, ignoreCase = true) ||
+                    it.address.contains(keyword, ignoreCase = true)
+        }
+
+        towingAdapter.submitList(filtered)
+    }
+
+    private fun openTowingDetail(towing: Towing) {
+
+        val intent = Intent(
+            requireContext(),
+            TowingDetailActivity::class.java
+        ).apply {
+            putExtra("towing_id", towing.id)
+        }
+
+        startActivity(intent)
     }
 
     override fun onResume() {
         super.onResume()
 
         view?.findViewById<ImageView>(R.id.btnProfileTowing)?.let {
-            val savedImage = ProfileStorage.getProfileImage(requireContext())
+            val savedImage =
+                ProfileStorage.getProfileImage(requireContext())
 
             if (savedImage != null) {
                 it.setImageURI(savedImage)
